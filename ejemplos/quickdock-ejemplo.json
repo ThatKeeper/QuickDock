@@ -757,7 +757,8 @@
       }
     ],
     "theme": "Dark",
-    "accent": "#FF8552",
+    "accent": "#A67CFF",
+    "lookVersion": 1,
     "transparency": true,
     "opacity": 82,
     "radius": 8,

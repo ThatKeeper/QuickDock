@@ -150,9 +150,14 @@ public sealed class BarChart : FrameworkElement
     private readonly ToolTip _tip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Relative };
     public BarChart() { Height = 190; _tip.PlacementTarget = this; ThemeManager.Changed += InvalidateVisual; Unloaded += (_, _) => { ThemeManager.Changed -= InvalidateVisual; _tip.IsOpen = false; }; }
 
+    private static readonly DependencyProperty GrowProperty = DependencyProperty.Register("Grow", typeof(double), typeof(BarChart), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly System.Windows.Media.Animation.IEasingFunction Linear = new System.Windows.Media.Animation.PowerEase { Power = 1 };
+
     public void SetData(IReadOnlyList<(string, string, int)> data)
     {
         _data = data; _hover = -1; InvalidateVisual();
+        Motion.Play(this, GrowProperty, 0, 1, 900, Motion.Full, Linear);
         AutomationProperties.SetName(this, "Gráfico de barras. " + string.Join(", ", _data.Where(d => d.Value > 0).Select(d => $"{d.Full}: {d.Value}")));
     }
 
@@ -161,7 +166,7 @@ public sealed class BarChart : FrameworkElement
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         if (_data.Count == 0) return;
-        Brush accent = (Brush)FindResource("Accent"), muted = (Brush)FindResource("Muted"), line = (Brush)FindResource("Line");
+        Brush accent = (Brush)FindResource("AccentFill"), muted = (Brush)FindResource("Muted"), line = (Brush)FindResource("Line");
         var max = Nice(Math.Max(1, _data.Max(d => d.Value)));
         var h = ActualHeight - Bottom - Top;
         foreach (var f in max >= 2 ? new[] { 0, 0.5, 1 } : [0, 1.0])
@@ -179,7 +184,7 @@ public sealed class BarChart : FrameworkElement
             var x = Left + step * i + (step - w) / 2;
             if (_data[i].Value > 0)
             {
-                var bh = Math.Max(2, h * _data[i].Value / max);
+                var bh = Math.Max(2, h * _data[i].Value / max * Rise(i));
                 var r = Math.Min(4, Math.Min(bh, w / 2));
                 var g = new StreamGeometry();
                 using (var c = g.Open())
@@ -195,6 +200,8 @@ public sealed class BarChart : FrameworkElement
             if ((_data.Count - 1 - i) % every == 0) { var t = Text(_data[i].Label, muted); dc.DrawText(t, new(Math.Clamp(x + w / 2 - t.Width / 2, 0, ActualWidth - t.Width), Top + h + 6)); }
         }
     }
+    /// <summary>Cada barra sube un poco después que la anterior, con su propio muelle.</summary>
+    private double Rise(int i) { var g = (double)GetValue(GrowProperty); return g >= 1 ? 1 : Motion.Lively.Ease(Math.Clamp((g - 0.45 * i / _data.Count) / 0.55, 0, 1)); }
     private static int Nice(int v)
     {
         if (v <= 2) return v;

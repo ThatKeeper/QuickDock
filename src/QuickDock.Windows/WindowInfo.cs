@@ -139,6 +139,8 @@ public static class WindowChromeHelper
         if (SupportsAcrylic) Set(h, 38, acrylic ? 3 : 1);
     }
     public static void HideFromAltTab(nint h) => Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x80);
+    /// <summary>La ventana existe y se puede medir, pero Windows no la pinta: evita verla un instante donde no toca.</summary>
+    public static void Cloak(nint h, bool on) => Set(h, 13, on ? 1 : 0);
     public static void NoActivate(nint h) => Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080);
     private static void Set(nint h, int a, int v) => Native.DwmSetWindowAttribute(h, a, ref v, 4);
 }

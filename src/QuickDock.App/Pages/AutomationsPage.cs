@@ -22,7 +22,7 @@ public sealed class AutomationsPage : EditorPage<Automation>
     protected override bool Same(Automation a, Automation b) => a.Id == b.Id;
     protected override bool Save() => _save();
     public override void Enter(string? sub) { if (Dirty) return; if (Current is not null) Current = Hub.Automations.All().FirstOrDefault(a => a.Id == Current.Id); if (Current is not null) Open(Current); Reload(); }
-    private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Automation()); } }
+    private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Automation()); Motion.Cascade(Editor, y: 26); } }
 
     private void ShowLog()
     {
@@ -51,7 +51,7 @@ public sealed class AutomationsPage : EditorPage<Automation>
         void Touch() => Dirty = true;
         name.TextChanged += (_, _) => Touch(); desc.TextChanged += (_, _) => Touch(); enabled.Checked += (_, _) => Touch(); enabled.Unchecked += (_, _) => Touch(); trig.Changed += Touch;
 
-        void Draw(int focus = -1)
+        void Draw(int focus = -1, int from = -1)
         {
             panel.Children.Clear();
             for (var i = 0; i < steps.Count; i++)
@@ -61,8 +61,8 @@ public sealed class AutomationsPage : EditorPage<Automation>
                 foreach (var p in act?.Params ?? []) body.Children.Add(Param(st, p, Touch));
                 var num = Ui.Text((i + 1).ToString(), "Muted", new(0, 1, 0, 0)); num.Width = 16;
                 var ic = Ui.Icon(act?.Glyph ?? "\uE783"); ic.Margin = new(0, 0, 10, 0); ic.Width = 18; ic.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-                var up = Ui.Button("\uE70E", () => { (steps[n - 1], steps[n]) = (steps[n], steps[n - 1]); Touch(); Draw(n - 1); }, "IconButton", $"Subir la acción {i + 1}"); up.IsEnabled = i > 0;
-                var down = Ui.Button("\uE70D", () => { (steps[n + 1], steps[n]) = (steps[n], steps[n + 1]); Touch(); Draw(n + 1); }, "IconButton", $"Bajar la acción {i + 1}"); down.IsEnabled = i < steps.Count - 1;
+                var up = Ui.Button("\uE70E", () => { (steps[n - 1], steps[n]) = (steps[n], steps[n - 1]); Touch(); Draw(n - 1, n); }, "IconButton", $"Subir la acción {i + 1}"); up.IsEnabled = i > 0;
+                var down = Ui.Button("\uE70D", () => { (steps[n + 1], steps[n]) = (steps[n], steps[n + 1]); Touch(); Draw(n + 1, n); }, "IconButton", $"Bajar la acción {i + 1}"); down.IsEnabled = i < steps.Count - 1;
                 var del = Ui.Button("\uE711", () => { steps.RemoveAt(n); Touch(); Draw(); }, "IconButton", $"Quitar la acción {i + 1}");
                 var tools = new StackPanel { Orientation = Orientation.Horizontal, Children = { up, down, del } }; DockPanel.SetDock(tools, Dock.Right);
                 var head = new DockPanel { Children = { tools, num, ic, Ui.Text(act?.Name ?? $"Acción desconocida ({st.Type})", "Heading") } };
@@ -75,10 +75,16 @@ public sealed class AutomationsPage : EditorPage<Automation>
             add.Click += (_, _) =>
             {
                 var m = new ContextMenu { PlacementTarget = add, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-                foreach (var x in AutomationActions.All) m.Items.Add(Ui.Item(x.Name, () => { steps.Add(new() { Type = x.Type, Params = x.Params.ToDictionary(p => p.Key, p => p.Default) }); Touch(); Draw(); }));
+                foreach (var x in AutomationActions.All) m.Items.Add(Ui.Item(x.Name, () => { steps.Add(new() { Type = x.Type, Params = x.Params.ToDictionary(p => p.Key, p => p.Default) }); Touch(); Draw(); Motion.In((FrameworkElement)panel.Children[steps.Count - 1], y: 30, scale: 0.94, ease: Motion.Lively, ms: 620); }));
                 m.IsOpen = true;
             };
             panel.Children.Add(add);
+            if (from < 0) return;
+            // Las dos acciones que se cruzan se ven intercambiar el sitio
+            panel.UpdateLayout();
+            FrameworkElement a1 = (FrameworkElement)panel.Children[focus], b1 = (FrameworkElement)panel.Children[from]; var up1 = focus < from;
+            Panel.SetZIndex(a1, 1);
+            Motion.In(a1, y: (b1.ActualHeight + 6) * (up1 ? 1 : -1), ms: 520, fade: false); Motion.In(b1, y: (a1.ActualHeight + 6) * (up1 ? -1 : 1), ms: 520, fade: false);
         }
         Draw();
 

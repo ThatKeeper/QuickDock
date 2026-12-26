@@ -18,6 +18,15 @@ static class P
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern short VkKeyScanW(char c);
     [DllImport("user32.dll")] static extern uint MapVirtualKeyW(uint c, uint t);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(nint h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(nint h, out Box r);
+    struct Box { public int Left, Top, Right, Bottom; }
+    /// <summary>Alturas por las que pasa una ventana mientras se anima.</summary>
+    static async Task<List<int>> Heights(string title, int ms) => await Task.Run(() =>
+    {
+        var seen = new List<int>(); var sw = Stopwatch.StartNew(); nint h = 0;
+        while (sw.ElapsedMilliseconds < ms) { if (h == 0) h = FindWindowW(null, title); if (h != 0 && IsWindowVisible(h) && GetWindowRect(h, out var b) && (seen.Count == 0 || seen[^1] != b.Top)) seen.Add(b.Top); Thread.Sleep(2); }
+        return seen;
+    });
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowW(string? c, string t);
 
     static Window _win = null!; static TextBox _box = null!; static PasswordBox _pwd = null!; static nint _hwnd; static uint _qd;
@@ -124,8 +133,9 @@ static class P
         await T("respeta el formato de exclusión", async () => { var d = new DataObject(); d.SetText("secreto-gestor"); d.SetData("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream([1])); Clipboard.SetDataObject(d, true); await Task.Delay(500); return Count(dir, "secreto-gestor") == 0 ? null : "registrado"; });
         await T("imagen copiada", async () => { Clipboard.SetImage(System.Windows.Media.Imaging.BitmapSource.Create(40, 30, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, new byte[40 * 30 * 4], 160)); await Task.Delay(700); return Scalar(dir, "SELECT COUNT(*) FROM clips WHERE kind=6 AND width=40 AND height=30") == 1 ? null : "no se guardó"; });
         await T("transformar la selección", async () => { _box.Text = "hola tú"; _box.SelectAll(); await Chord('T', 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(300); await Type("mayus"); await Task.Delay(300); await Key(0x0D); return await Is("HOLA TÚ"); });
+        await T("panel: se desliza y se queda quieto", async () => { var path = Heights("Portapapeles de QuickDock", 900); await Panel(); var p = await path; await Key(0x1B); await Until(() => WindowInfo.Foreground == _hwnd); Console.WriteLine($"      panel, altura: {string.Join(" ", p)}"); return p.Count > 4 ? null : "no se movió"; });
         await T("lanzador: Esc", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(800); await Key(0x1B); await Task.Delay(300); return WindowInfo.Foreground == _hwnd ? null : "no devolvió el foco"; });
-        await T("aviso breve", async () => { await Copy("Tr0ub4dor&3xyz"); await Task.Delay(500); return null; });
+        await T("aviso breve", async () => { var path = Heights("Aviso de QuickDock", 1500); await Copy("Tr0ub4dor&3xyz"); var p = await path; Console.WriteLine($"      aviso, altura: {string.Join(" ", p)}"); return p.Count > 0 ? null : "no apareció"; });
         await T("lanzador: cálculo", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(200); await Type("25*4"); await Task.Delay(400); await Key(0x0D); await Task.Delay(400); return Clip.GetText() == "100" ? null : "copió " + Clip.GetText(); });
 
         await T("estrés: 60 expansiones seguidas", async () =>

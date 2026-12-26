@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using QuickDock.App.Services;
 using QuickDock.App.Themes;
@@ -38,7 +37,6 @@ public abstract class FloatingWindow : Window
         WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 0, GlassFrameThickness = new(-1), ResizeBorderThickness = new(0), UseAeroCaptionButtons = false });
         _root.SetResourceReference(Border.BackgroundProperty, "PanelBg");
         _root.SetResourceReference(LayoutTransformProperty, "UiScale");
-        _root.RenderTransform = new TranslateTransform();
         base.Content = _root;
         if (height == 0) SizeToContent = SizeToContent.Height;
         ThemeManager.Changed += Restyle;
@@ -49,9 +47,10 @@ public abstract class FloatingWindow : Window
             Restyle();
         };
         Deactivated += (_, _) => { if (HideOnBlur && !KeepOpen && !_busy && IsVisible) Dismiss(); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) StopSlide(); };
         // Una caja oculta que conserva el foco sigue animando su cursor y gasta CPU
         IsVisibleChanged += (_, _) => { if (!IsVisible && IsKeyboardFocusWithin) Keyboard.ClearFocus(); };
-        Closed += (_, _) => ThemeManager.Changed -= Restyle;
+        Closed += (_, _) => { StopSlide(); ThemeManager.Changed -= Restyle; };
     }
 
     protected nint Handle => new WindowInteropHelper(this).Handle;
@@ -82,13 +81,14 @@ public abstract class FloatingWindow : Window
         var (x, y, area) = Anchor();
         new WindowInteropHelper(this).EnsureHandle();
         ScreenInfo.Move(Handle, area.Left + 10, area.Top + 10); // primero al monitor de destino, para adoptar su DPI
-        Animate();
-        Show();
-        UpdateLayout();
+        WindowChromeHelper.Cloak(Handle, true);
+        try { Show(); UpdateLayout(); } catch { WindowChromeHelper.Cloak(Handle, false); throw; }
         int w = (int)(ActualWidth * area.Scale), h = (int)(ActualHeight * area.Scale), m = (int)(8 * area.Scale);
         if (y + h > area.Bottom - m && Where is PanelPosition.Caret or PanelPosition.Mouse) y = Math.Max(area.Top + m, y - h - (int)(34 * area.Scale));
         if (Where == PanelPosition.Center) { x = (area.Left + area.Right - w) / 2; y = area.Top + (area.Bottom - area.Top) / 5; }
-        ScreenInfo.Move(Handle, Math.Clamp(x, area.Left + m, Math.Max(area.Left + m, area.Right - w - m)), Math.Clamp(y, area.Top + m, Math.Max(area.Top + m, area.Bottom - h - m)));
+        SlideTo(Math.Clamp(x, area.Left + m, Math.Max(area.Left + m, area.Right - w - m)), Math.Clamp(y, area.Top + m, Math.Max(area.Top + m, area.Bottom - h - m)), (int)(SlideFrom * area.Scale), 420, Controls.Motion.Soft);
+        Wave();
+        WindowChromeHelper.Cloak(Handle, false);
         Activate();
         if (WindowInfo.Foreground != Handle) WindowInfo.BringToFront(Handle);
         _busy = false;
@@ -102,14 +102,23 @@ public abstract class FloatingWindow : Window
         return (p.Item1, p.Item2, ScreenInfo.AreaAt(p.Item1, p.Item2));
     }
 
-    private void Animate()
+    /// <summary>Distancia desde la que llega la ventana. Se mueve entera: el material acrílico lo pinta Windows y no sigue al contenido.</summary>
+    protected virtual double SlideFrom => 26;
+    /// <summary>Cómo entra el contenido. La ventana ya tiene el foco: se puede teclear desde el primer momento.</summary>
+    protected virtual void Wave() => Controls.Motion.Cascade(_root, y: 16, spread: 0.3);
+
+    private Action? _stopSlide;
+    protected void StopSlide() { _stopSlide?.Invoke(); _stopSlide = null; }
+    protected void SlideTo(int x, int y, int offset, int ms, System.Windows.Media.Animation.IEasingFunction ease, Action? done = null)
     {
-        var level = ThemeManager.Animations;
-        if (level == AnimationLevel.None) { _root.BeginAnimation(OpacityProperty, null); _root.Opacity = 1; return; }
-        var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
-        _root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110)) { EasingFunction = ease });
-        if (level == AnimationLevel.Full)
-            ((TranslateTransform)_root.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(110)) { EasingFunction = ease });
+        StopSlide();
+        if (!Controls.Motion.Full || offset == 0) { ScreenInfo.Move(Handle, x, y); done?.Invoke(); return; }
+        var last = y + offset; ScreenInfo.Move(Handle, x, last);
+        _stopSlide = Controls.Motion.Tick(this, ms, k =>
+        {
+            var now = (int)Math.Round(y + offset * (1 - ease.Ease(k)));
+            if (now != last && Handle != 0) ScreenInfo.Move(Handle, x, last = now);
+        }, () => { _stopSlide = null; done?.Invoke(); });
     }
 
     /// <summary>Las ventanas que se reutilizan se ocultan; las de un solo uso se cierran.</summary>
@@ -124,7 +133,7 @@ public abstract class FloatingWindow : Window
     protected void EnableDrag(UIElement zone) => zone.MouseLeftButtonDown += (_, e) =>
     {
         if (e.ButtonState != MouseButtonState.Pressed) return;
-        DragMove();
+        StopSlide(); DragMove();
         var p = PointToScreen(new Point());
         (Hub.Settings.LastX, Hub.Settings.LastY) = (p.X, p.Y);
         Hub.SaveSettings();

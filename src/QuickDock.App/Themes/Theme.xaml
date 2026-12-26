@@ -22,21 +22,21 @@
     <Setter Property="Padding" Value="12,6"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Grid Background="Transparent">
+      <Grid x:Name="g" Background="Transparent" RenderTransformOrigin="0.5,0.5" c:Motion.Press="0">
         <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource RadiusSmall}"/>
-        <Border x:Name="h" Background="{DynamicResource Text}" Opacity="0" CornerRadius="{DynamicResource RadiusSmall}"/>
+        <Border x:Name="h" Background="{DynamicResource Text}" c:Motion.Opacity="0" CornerRadius="{DynamicResource RadiusSmall}"/>
         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
       </Grid>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Opacity" Value="0.07"/></Trigger>
-        <Trigger Property="IsPressed" Value="True"><Setter TargetName="h" Property="Opacity" Value="0.14"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="c:Motion.Opacity" Value="0.07"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="h" Property="c:Motion.Opacity" Value="0.14"/><Setter TargetName="g" Property="c:Motion.Press" Value="1"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
   </Style>
   <Style TargetType="Button" x:Key="Primary" BasedOn="{StaticResource {x:Type Button}}">
-    <Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/><Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Background" Value="{DynamicResource AccentFill}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/><Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
   <Style TargetType="Button" x:Key="Quiet" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/></Style>
   <Style TargetType="Button" x:Key="IconButton" BasedOn="{StaticResource Quiet}">
@@ -78,13 +78,15 @@
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
       <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
         <Border x:Name="t" Width="34" Height="18" CornerRadius="9" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Muted}" BorderThickness="1" VerticalAlignment="Center">
-          <Ellipse x:Name="d" Width="10" Height="10" Fill="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="3,0"/></Border>
+          <Grid><Border x:Name="f" Margin="-1" CornerRadius="9" Background="{DynamicResource AccentFill}" c:Motion.Opacity="0"/>
+            <Ellipse x:Name="d" Width="10" Height="10" Fill="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="3,0" RenderTransformOrigin="0.5,0.5" c:Motion.X="0" c:Motion.Stretch="1"/></Grid></Border>
         <ContentPresenter x:Name="c" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"/>
       </Grid>
       <ControlTemplate.Triggers>
         <Trigger Property="IsChecked" Value="True">
-          <Setter TargetName="t" Property="Background" Value="{DynamicResource Accent}"/><Setter TargetName="t" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-          <Setter TargetName="d" Property="Fill" Value="{DynamicResource OnAccent}"/><Setter TargetName="d" Property="HorizontalAlignment" Value="Right"/></Trigger>
+          <Setter TargetName="f" Property="c:Motion.Opacity" Value="1"/><Setter TargetName="t" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+          <Setter TargetName="d" Property="Fill" Value="{DynamicResource OnAccent}"/><Setter TargetName="d" Property="c:Motion.X" Value="16"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="d" Property="c:Motion.Stretch" Value="1.45"/></Trigger>
         <Trigger Property="HasContent" Value="False"><Setter TargetName="c" Property="Visibility" Value="Collapsed"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
       </ControlTemplate.Triggers>
@@ -95,10 +97,10 @@
   <Style TargetType="RadioButton" x:Key="Chip">
     <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,4,4"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-      <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}" Padding="9,4"><ContentPresenter/></Border>
+      <Grid Background="Transparent"><Border x:Name="b" Background="{DynamicResource AccentSoft}" Opacity="0" CornerRadius="{DynamicResource RadiusSmall}"/><ContentPresenter Margin="9,4"/></Grid>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Raised}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="c:Motion.Selected" Value="True"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -107,11 +109,12 @@
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
       <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}" Height="36" Margin="0,1">
         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <TextBlock x:Name="i" Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="i" Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5" c:Motion.Scale="1"/>
           <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/></Grid></Border>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Raised}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter TargetName="i" Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter TargetName="i" Property="c:Motion.Scale" Value="1.18"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="i" Property="c:Motion.Scale" Value="0.86"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter TargetName="i" Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -127,10 +130,12 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,8"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName, FallbackValue=''}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-      <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+      <Grid Background="Transparent"><Border x:Name="h" Background="{DynamicResource Surface}" c:Motion.Opacity="0" CornerRadius="{DynamicResource RadiusSmall}"/>
+        <Border x:Name="b" Background="{DynamicResource AccentSoft}" Opacity="0" CornerRadius="{DynamicResource RadiusSmall}"/>
+        <ContentPresenter Margin="{TemplateBinding Padding}"/></Grid>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Surface}"/></Trigger>
-        <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="c:Motion.Opacity" Value="1"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="c:Motion.Selected" Value="True"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -144,7 +149,7 @@
       <ContentPresenter x:Name="s" IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="10,5,28,5" VerticalAlignment="Center"/>
       <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Background="Transparent" BorderThickness="0" Margin="2,0,26,0"/>
       <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="None" VerticalOffset="4">
-        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="320" Padding="3">
+        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" c:Motion.Drop="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="320" Padding="3">
           <ScrollViewer><ItemsPresenter/></ScrollViewer></Border></Popup></Grid>
       <ControlTemplate.Triggers><Trigger Property="IsEditable" Value="True"><Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/><Setter TargetName="s" Property="Visibility" Value="Collapsed"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
@@ -176,7 +181,7 @@
   <Style TargetType="ToolTip"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
     <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" TextElement.Foreground="{DynamicResource Text}" TextElement.FontSize="12" MaxWidth="360"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="ContextMenu"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontFamily" Value="{StaticResource Ui}"/><Setter Property="FontSize" Value="13"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
-    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" Padding="4" MinWidth="220"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" c:Motion.Drop="True" Padding="4" MinWidth="220"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator"><Setter Property="Template"><Setter.Value><ControlTemplate><Border Height="1" Margin="6,4" Background="{DynamicResource Line}"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="MenuItem"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
     <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

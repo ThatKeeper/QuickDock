@@ -5,7 +5,7 @@
 Portapapeles con historial, expansión de texto, automatizaciones, herramientas de texto y lanzador para Windows 10 (1809 o posterior) y 11, de 64 bits. Se maneja con el teclado, funciona sin Internet y guarda todo en tu equipo.
 
 ## Instalar
-Ejecuta `artifacts\QuickDock-Setup-1.0.0.exe`. No pide permisos de administrador ni necesita .NET. El instalador no está firmado, así que SmartScreen puede avisar: «Más información» → «Ejecutar de todas formas».
+Ejecuta `artifacts\QuickDock-Setup-1.1.0.exe`. No pide permisos de administrador ni necesita .NET. El instalador no está firmado, así que SmartScreen puede avisar: «Más información» → «Ejecutar de todas formas».
 
 Para actualizar, ejecuta el instalador nuevo encima. Al desinstalar te pregunta si quieres borrar también tus datos.
 

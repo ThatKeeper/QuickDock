@@ -34,6 +34,7 @@ public sealed class SettingsPage : Page
         if (i == cur) Show(Tabs[i]); else ((RadioButton)_tabs.Children[i]).IsChecked = true;
     }
 
+    private int _shown = -1;
     private void Show(string tab)
     {
         _p = new StackPanel { MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left, Width = 680, Margin = new(0, 0, 12, 20) };
@@ -43,6 +44,8 @@ public sealed class SettingsPage : Page
             case "Privacidad": Privacy(); break; case "Expansión": Expand(); break; case "Perfil": Profile(); break; case "Datos": Data(); break;
         }
         _body.Content = _p; _body.ScrollToTop();
+        var i = Array.IndexOf(Tabs, tab); var was = _shown; _shown = i;
+        if (was >= 0 && was != i) Motion.Cascade(_body, x: i > was ? 40 : -40, y: 0, spread: 0.35);
     }
 
     // Una fila: qué es a la izquierda, control a la derecha

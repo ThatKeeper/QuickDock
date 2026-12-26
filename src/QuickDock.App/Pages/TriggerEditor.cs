@@ -37,7 +37,7 @@ public sealed class TriggerEditor : StackPanel
         Put(Ui.Field("Solo en estas apps", _only), 0, 0); Put(Ui.Field("Nunca en estas apps", _except), 0, 2); Put(Ui.Field("Forma de insertar", _method), 1, 0); Put(Ui.Field("Retraso (ms)", _delay), 1, 2);
         var body = new StackPanel { Visibility = Visibility.Collapsed, Children = { Ui.Text("Cuándo se activa", "FieldLabel"), when, Ui.Text("Precisión", "FieldLabel"), rules, g } };
         Button toggle = null!;
-        toggle = Ui.Button("Reglas de activación", () => { var open = body.Visibility != Visibility.Visible; body.Visibility = open ? Visibility.Visible : Visibility.Collapsed; toggle.Content = open ? "Ocultar reglas" : "Reglas de activación"; }, "Quiet");
+        toggle = Ui.Button("Reglas de activación", () => { var open = body.Visibility != Visibility.Visible; body.Visibility = open ? Visibility.Visible : Visibility.Collapsed; toggle.Content = open ? "Ocultar reglas" : "Reglas de activación"; if (open) Motion.Cascade(body, y: -16, spread: 0.5); }, "Quiet");
         toggle.HorizontalAlignment = HorizontalAlignment.Left; toggle.Margin = new(0, 10, 0, 0); toggle.Padding = new(0, 4, 8, 4); toggle.SetResourceReference(Control.ForegroundProperty, "Accent");
         Children.Add(toggle); Children.Add(body);
         foreach (var t in new[] { _trigger, _delay, _only, _except }) t.TextChanged += (_, _) => Touch();

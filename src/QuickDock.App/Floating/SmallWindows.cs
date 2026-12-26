@@ -30,7 +30,7 @@ public sealed class ToastWindow : FloatingWindow
         _action.Click += (_, _) => { Hide(); _run?.Invoke(); };
         Body = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(16, 10, 12, 10), Children = { _text, _action } };
         SourceInitialized += (_, _) => WindowChromeHelper.NoActivate(Handle);
-        _timer.Tick += (_, _) => { if (IsMouseOver) return; _timer.Stop(); Hide(); };
+        _timer.Tick += (_, _) => { if (IsMouseOver) return; _timer.Stop(); Leave(); };
     }
 
     public void Show(string text, string? action, Action? run)
@@ -42,10 +42,26 @@ public sealed class ToastWindow : FloatingWindow
         var a = ScreenInfo.AreaAt(mx, my);
         new WindowInteropHelper(this).EnsureHandle();
         ScreenInfo.Move(Handle, a.Left + 10, a.Top + 10);
+        var arrives = !IsVisible || _leaving; _leaving = false; StopSlide();
+        WindowChromeHelper.Cloak(Handle, arrives);
         base.Show(); UpdateLayout();
-        ScreenInfo.Move(Handle, (int)((a.Left + a.Right - ActualWidth * a.Scale) / 2), (int)(a.Bottom - (ActualHeight + 28) * a.Scale));
+        (_x, _y, _out) = ((int)((a.Left + a.Right - ActualWidth * a.Scale) / 2), (int)(a.Bottom - (ActualHeight + 28) * a.Scale), (int)((ActualHeight + 40) * a.Scale));
+        SlideTo(_x, _y, arrives ? _out : 0, 700, Motion.Lively);
+        WindowChromeHelper.Cloak(Handle, false);
+        Motion.In(_text, y: arrives ? 0 : 12, delay: arrives ? 60 : 0); // si sustituye a otro, solo cambia el texto
         _timer.Stop(); _timer.Interval = TimeSpan.FromSeconds(action is null ? 1.6 + text.Length * 0.03 : 6); _timer.Start();
     }
+
+    private int _x, _y, _out;
+    private bool _leaving;
+    /// <summary>Se va por donde vino, acelerando.</summary>
+    private void Leave()
+    {
+        if (!Motion.Full) { Hide(); return; }
+        _leaving = true;
+        SlideTo(_x, _y + _out, -_out, 260, Falling, () => { if (_leaving) { _leaving = false; Hide(); } });
+    }
+    private static readonly System.Windows.Media.Animation.IEasingFunction Falling = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn };
 }
 
 public sealed class ConfirmWindow : FloatingWindow

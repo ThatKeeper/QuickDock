@@ -145,12 +145,13 @@ public sealed class StatsPage : Page
         }
         else { var c = new BarChart(); c.SetData(data); plot = c; }
         var toggle = Ui.Button(_table ? "Ver gráfico" : "Ver tabla", () => { _table = !_table; Enter(null); }, "Quiet"); DockPanel.SetDock(toggle, Dock.Right);
-        var title = new DockPanel { Margin = new(0, 0, 0, 10), Children = { toggle, Ui.Stack(Ui.Text($"{MetricsList[_metric].Name}: {total:N0}", "Heading"), Ui.Text($"{period} · {(double)total / days:0.#} al día", "Muted")) } };
+        var count = Ui.Text("", "Heading"); Motion.Count(count, total, v => $"{MetricsList[_metric].Name}: {v:N0}");
+        var title = new DockPanel { Margin = new(0, 0, 0, 10), Children = { toggle, Ui.Stack(count, Ui.Text($"{period} · {(double)total / days:0.#} al día", "Muted")) } };
 
         var week = Monday(today);
         double sec = Hub.Stats.SavedSeconds(from, today, s.TypingCpm, s.SecondsPerPaste), secWeek = Hub.Stats.SavedSeconds(week, today, s.TypingCpm, s.SecondsPerPaste);
         long chars = Hub.Stats.Total(Metrics.Snippet, from, today).Chars + Hub.Stats.Total(Metrics.Automation, from, today).Chars; var pastes = Hub.Stats.Total(Metrics.Paste, from, today).Count;
-        var hero = Ui.Text(Span(sec), "Title");
+        var hero = Ui.Text("", "Title"); Motion.Count(hero, sec, Span);
         var saved = Ui.Stack(Ui.Text("Tiempo estimado ahorrado", "Heading"), hero, Ui.Text($"Esta semana: {Span(secWeek)}", "Muted"),
             Ui.Text($"{chars:N0} caracteres que no escribiste ÷ {s.TypingCpm} por minuto, más {pastes:N0} pegados × {s.SecondsPerPaste:0.#} s. Es una estimación, no una medida.", "Muted", new(0, 8, 0, 0)));
         var cpm = Num(s.TypingCpm, v => s.TypingCpm = (int)Math.Clamp(v, 40, 1000)); var spp = Num(s.SecondsPerPaste, v => s.SecondsPerPaste = Math.Clamp(v, 0, 60));

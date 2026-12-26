@@ -204,6 +204,20 @@ public sealed class StoreTests : DbTest
         Assert.Throws<FormatException>(() => ImportExport.Import("{\"a\":1", sn, au));
     }
 
+    [Theory]
+    [InlineData("""{"accent":"#FF8552"}""", "#A67CFF")]
+    [InlineData("""{"accent":"#3FBFAE"}""", "#3FBFAE")]
+    [InlineData("""{"accent":"#FF8552","lookVersion":1}""", "#FF8552")]
+    public void OldDefaultAccentBecomesBrandOnce(string saved, string expected)
+    {
+        _db.Exec("INSERT INTO settings(key,value) VALUES('app',@v)", ("@v", saved));
+        var st = new SettingsStore(_db);
+        var s = st.Load();
+        Assert.Equal(expected, s.Accent);
+        st.Save(s);
+        Assert.Equal(expected, st.Load().Accent);
+    }
+
     [Fact]
     public void SettingsRoundTrip()
     {

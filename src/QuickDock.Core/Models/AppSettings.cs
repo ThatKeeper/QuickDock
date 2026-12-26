@@ -72,7 +72,11 @@ public sealed class AppSettings
 
     // Apariencia
     public ThemeMode Theme { get; set; } = ThemeMode.Dark;
-    public string Accent { get; set; } = "#FF8552";
+    /// <summary>Morado del logo.</summary>
+    public const string BrandAccent = "#A67CFF";
+    public string Accent { get; set; } = BrandAccent;
+    /// <summary>0 en los ajustes de la 1.0.0, cuyo acento inicial era naranja.</summary>
+    public int LookVersion { get; set; }
     public bool Transparency { get; set; } = true;
     public int Opacity { get; set; } = 82;
     public int Radius { get; set; } = 8;
@@ -93,6 +97,14 @@ public sealed class AppSettings
     // Estadísticas
     public int TypingCpm { get; set; } = 200;
     public double SecondsPerPaste { get; set; } = 2;
+
+    /// <summary>Pone al día ajustes de versiones anteriores. Solo cambia el acento si era el inicial.</summary>
+    public AppSettings Upgrade()
+    {
+        if (LookVersion < 1 && Accent.Equals("#FF8552", StringComparison.OrdinalIgnoreCase)) Accent = BrandAccent;
+        LookVersion = 1;
+        return this;
+    }
 
     public static Dictionary<string, string> DefaultHotkeys() => new()
     {

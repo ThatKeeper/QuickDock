@@ -1,5 +1,5 @@
 ﻿; Compilar con installer\build.ps1. Instala por usuario, sin permisos de administrador.
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 [Setup]
 AppId={{7B0D5C1E-52C4-4C0B-9B55-0E4B6D1C9A21}
 AppName=QuickDock
@@ -51,7 +51,7 @@ var Code, I: Integer;
 begin
   if CheckForMutexes('Local\QuickDock.Instance') and FileExists(ExpandConstant('{app}\QuickDock.exe')) then
     Exec(ExpandConstant('{app}\QuickDock.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  for I := 1 to 50 do
+  for I := 1 to 200 do
   begin
     if not CheckForMutexes('Local\QuickDock.Instance') then break;
     Sleep(100);

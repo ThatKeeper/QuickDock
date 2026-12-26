@@ -14,6 +14,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Controls.SmoothScroll.Enable();
         // Con otra carpeta de datos es otra instancia: permite probar sin tocar la real
         var id = Environment.GetEnvironmentVariable("QUICKDOCK_DATA_DIR") is { Length: > 0 } d ? "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(d)))[..8] : "";
         _mutex = new Mutex(true, @"Local\QuickDock.Instance" + id, out var first);

@@ -43,6 +43,7 @@ public abstract class EditorPage<T> : Page where T : class
             if (_switching || List.SelectedItem is not T next || Current is not null && Same(next, Current)) return;
             if (!await LeaveAsync()) { Select(Current!); return; }
             Open(next);
+            Motion.Cascade(Editor, x: 26, y: 0, spread: 0.3);
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; TrySave(); } };
     }
@@ -90,7 +91,7 @@ public sealed class SnippetsPage : EditorPage<Snippet>
         Reload();
         await Task.CompletedTask;
     }
-    private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Snippet { Category = "General" }); } }
+    private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Snippet { Category = "General" }); Motion.Cascade(Editor, y: 26); } }
 
     protected override void Edit(Snippet s)
     {

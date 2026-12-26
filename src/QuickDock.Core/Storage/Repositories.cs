@@ -22,12 +22,12 @@ public sealed class SettingsStore(Database db)
     public AppSettings Load()
     {
         var raw = db.Scalar<string?>("SELECT value FROM settings WHERE key='app'");
-        if (raw is null) return new AppSettings();
+        if (raw is null) return new AppSettings().Upgrade();
         AppSettings s;
         try { s = Json.Read<AppSettings>(raw) ?? new AppSettings(); }
-        catch (JsonException) { return new AppSettings(); }
+        catch (JsonException) { return new AppSettings().Upgrade(); }
         foreach (var (k, v) in AppSettings.DefaultHotkeys()) s.Hotkeys.TryAdd(k, v); // atajos añadidos en versiones nuevas
-        return s;
+        return s.Upgrade();
     }
 
     public void Save(AppSettings s) =>

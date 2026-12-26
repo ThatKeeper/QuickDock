@@ -17,6 +17,9 @@ public sealed class ClipsPage : Page
     private readonly TextBlock _empty = Ui.Text("No hay elementos aquí.", "Muted");
     private sealed record View(string Name, string Glyph, Action<ClipFilter> Set, long? Folder = null, long? Sequence = null) { public string AccessibleName => Name; }
 
+    private string _view = "";
+    private long _seen;
+
     public ClipsPage()
     {
         AutomationProperties.SetName(_search, "Buscar en el historial"); AutomationProperties.SetName(_views, "Vistas y carpetas"); AutomationProperties.SetName(_list, "Elementos");
@@ -30,9 +33,9 @@ public sealed class ClipsPage : Page
         DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(_views, Dock.Left); DockPanel.SetDock(_detail, Dock.Right); DockPanel.SetDock(_search, Dock.Top);
         Content = new DockPanel { Children = { head, _views, _detail, new DockPanel { Children = { _search, new Grid { Children = { _empty, _list } } } } } };
         _search.TextChanged += (_, _) => Reload();
-        _views.SelectionChanged += (_, _) => { if (_views.SelectedItem is not null) Reload(); };
+        _views.SelectionChanged += (_, _) => { if (_views.SelectedItem is not View v) return; Reload(); if (v.Name != _view && _view != "") Motion.Cascade(_list, y: 22, spread: 0.3); _view = v.Name; };
         _views.MouseRightButtonUp += (_, _) => ViewMenu();
-        _list.SelectionChanged += (_, _) => Detail();
+        _list.SelectionChanged += (_, _) => { Detail(); if (_list.SelectedItem is ClipVm v && v.Clip.Id != _seen && _detail.Child is FrameworkElement d) { _seen = v.Clip.Id; Motion.In(d, x: 20, ms: 420); } };
         _list.MouseDoubleClick += (_, _) => { if (_list.SelectedItem is ClipVm v) Hub.CopyClip(v.Clip.Id); };
         _list.KeyDown += (_, e) => { if (e.Key == Key.Delete) Remove(); else if (e.Key == Key.Enter && _list.SelectedItem is ClipVm v) Hub.CopyClip(v.Clip.Id); };
         Loaded += (_, _) => { Hub.Clips.Changed += Later; Hub.Favorites.Changed += Later; };

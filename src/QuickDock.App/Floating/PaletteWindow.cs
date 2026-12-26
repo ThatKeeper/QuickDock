@@ -47,6 +47,7 @@ public sealed partial class PaletteWindow : FloatingWindow
     private bool _selection;
     private List<string> _history = [];
     private int _historyAt = -1;
+    private bool _arriving;
     public PaletteMode Mode { get; private set; }
     protected override PanelPosition Where => Mode == PaletteMode.Launcher ? PanelPosition.Center : base.Where;
 
@@ -94,6 +95,7 @@ public sealed partial class PaletteWindow : FloatingWindow
             PaletteMode.Tools => Footer(("Enter", selection ? "Sustituir" : "Pegar"), ("Ctrl+Enter", "Copiar"), ("Ctrl+D", "Favorito")),
             _ => Footer(("Enter", "Abrir"), ("Ctrl+Enter", "Alternativa"), ("Ctrl+D", "Favorito"), ("Up", "Historial")),
         };
+        _arriving = true;
         if (_search.Text != "") _search.Text = ""; else _ = Refresh();
         Present();
         _search.Focus();
@@ -111,6 +113,7 @@ public sealed partial class PaletteWindow : FloatingWindow
         _list.SelectedIndex = items.Count > 0 ? 0 : -1;
         _empty.Text = items.Count > 0 ? "" : mode == PaletteMode.Launcher && q.Trim() == "" ? "Escribe para buscar.\nLo que uses a menudo aparecerá aquí." : "Sin resultados.";
         ShowPreview();
+        if (_arriving && IsVisible) { _arriving = false; Motion.Cascade(_list, y: 20, spread: 0.45); } // los resultados llegan después que la ventana
     }
 
     private List<LauncherItem> Snippets(string q)

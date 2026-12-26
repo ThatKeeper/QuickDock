@@ -21,7 +21,7 @@ static class P
         var dir = Directory.CreateTempSubdirectory("qd-shots").FullName;
         Environment.SetEnvironmentVariable("QUICKDOCK_DATA_DIR", dir);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-        var app = new App(); app.InitializeComponent();
+        var app = new QuietApp(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown; app.Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/QuickDock;component/Themes/Theme.xaml") });
         using (var db = new Database(Path.Combine(dir, "quickdock.db")))
         {
             var sn = new SnippetRepository(db); foreach (var s in Seeds.Snippets()) sn.Save(s); var au = new AutomationRepository(db); foreach (var a in Seeds.Automations()) au.Save(a);
@@ -46,6 +46,7 @@ static class P
         Clip("Quedo atento a tu respuesta.", "OUTLOOK", 1);
         hub.Favorites.Set("clip", "4", true); hub.Clips.SetPinned(1, true); hub.Clips.SetTags(2, ["ventas"]);
 
+        if (args.Contains("--movimiento")) { Console.OutputEncoding = System.Text.Encoding.UTF8; var bad = MotionCheck.Run(hub, Pump, o); hub.Dispose(); Environment.Exit(bad); }
         foreach (var (theme, suffix) in new[] { (QuickDock.Core.Models.ThemeMode.Dark, ""), (QuickDock.Core.Models.ThemeMode.Light, "-claro") })
         {
             hub.Settings.Theme = theme; ThemeManager.Apply(hub.Settings);
@@ -84,3 +85,6 @@ static class P
         Console.WriteLine(Path.GetFileName(path));
     }
 }
+
+/// <summary>Solo aporta los recursos: el arranque normal abriría la app de verdad con estos datos.</summary>
+class QuietApp : App { protected override void OnStartup(StartupEventArgs e) { } }

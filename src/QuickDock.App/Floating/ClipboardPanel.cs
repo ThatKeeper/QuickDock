@@ -37,7 +37,7 @@ public sealed class ClipboardPanel : FloatingWindow
         {
             var n = i;
             var r = new RadioButton { Content = Filters[i].Name, GroupName = "ClipFilter", Focusable = false, IsChecked = i == 0 }.Res(StyleProperty, "Chip");
-            r.Checked += (_, _) => { if (_filter == n && _folder is null) return; _filter = n; _folder = null; _similar = null; Reload(); };
+            r.Checked += (_, _) => { if (_filter == n && _folder is null) return; var d = n > _filter ? 24 : -24; _filter = n; _folder = null; _similar = null; Reload(); if (IsVisible) Motion.Cascade(_list, x: d, y: 0, spread: 0.25); };
             _chips.Children.Add(r);
         }
         var chips = new ScrollViewer { Content = _chips, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new(10, 0, 10, 2), Focusable = false };

@@ -10,26 +10,38 @@ namespace QuickDock.App.Themes;
 public static class ThemeManager
 {
     public static readonly (string Name, string Hex)[] Accents =
-        [("Baliza", "#FF8552"), ("Marea", "#3FBFAE"), ("Boya", "#F2C14E"), ("Horizonte", "#6FA8FF"), ("Coral", "#F0709A")];
+        [("QuickDock", AppSettings.BrandAccent), ("Baliza", "#FF8552"), ("Marea", "#3FBFAE"), ("Boya", "#F2C14E"), ("Horizonte", "#6FA8FF"), ("Coral", "#F0709A")];
 
     public static bool IsDark { get; private set; } = true;
     public static AnimationLevel Animations { get; private set; }
     public static event Action? Changed;
+    /// <summary>Justo antes de cambiar de colores, con los anteriores aún puestos.</summary>
+    public static event Action? Changing;
+    private static (bool, string)? _look;
 
     public static void Apply(AppSettings s)
     {
-        IsDark = s.Theme == ThemeMode.Dark || s.Theme == ThemeMode.System && SystemTheme.IsDark;
+        var dark = s.Theme == ThemeMode.Dark || s.Theme == ThemeMode.System && SystemTheme.IsDark;
+        if (_look is not null && _look != (dark, s.Accent)) Changing?.Invoke();
+        _look = (dark, s.Accent);
+        IsDark = dark;
         Animations = SystemParameters.ClientAreaAnimation ? s.Animations : AnimationLevel.None;
         var r = Application.Current.Resources;
         var (bg, surface, raised, line, text, muted) = IsDark
-            ? ("#10161A", "#172026", "#1F2A31", "#2A373F", "#E6ECEE", "#93A3AB")
-            : ("#F1F4F4", "#FFFFFF", "#E6EBEC", "#D3DADC", "#152025", "#55666E");
+            ? ("#0D0D1C", "#15152B", "#221F42", "#312D57", "#F1EEFA", "#A7A2C6")
+            : ("#F6F4FD", "#FFFFFF", "#EAE5F9", "#D8D1EE", "#1B1838", "#5C567F");
         var back = C(bg);
         Set(r, "Bg", back); Set(r, "Surface", C(surface)); Set(r, "Raised", C(raised)); Set(r, "Line", C(line)); Set(r, "Text", C(text)); Set(r, "Muted", C(muted));
-        var accent = Readable(TryColor(s.Accent) ?? C("#FF8552"), back);
+        var chosen = TryColor(s.Accent) ?? C(AppSettings.BrandAccent);
+        // El logo usa un morado propio sobre claro; los demás acentos se oscurecen por cálculo
+        var accent = Readable(!IsDark && chosen == C(AppSettings.BrandAccent) ? C("#6D35E8") : chosen, back);
         Set(r, "Accent", accent);
         Set(r, "AccentSoft", Color.FromArgb(IsDark ? (byte)38 : (byte)30, accent.R, accent.G, accent.B));
-        Set(r, "OnAccent", Contrast(accent, C("#10161A")) > Contrast(accent, Colors.White) ? C("#10161A") : Colors.White);
+        var ink = C("#0D0D1C"); var darkInk = Contrast(accent, ink) > Contrast(accent, Colors.White);
+        Set(r, "OnAccent", darkInk ? ink : Colors.White);
+        // El degradado se aleja del color del texto, así que nunca le quita contraste
+        r["AccentFill"] = Gradient(Blend(accent, darkInk ? Colors.White : Colors.Black, 0.22), accent, new(1, 1));
+        r["SideBg"] = IsDark ? Gradient(C("#1E1D42"), C("#0F0F21"), new(0.35, 1)) : Gradient(C("#FFFFFF"), C("#EDE8FB"), new(0.35, 1));
         Set(r, "Danger", C(IsDark ? "#FF7A7A" : "#B3261E")); Set(r, "Good", C(IsDark ? "#6FCF97" : "#1E7B45"));
         var glass = s.Transparency && WindowChromeHelper.SupportsAcrylic && !SystemParameters.HighContrast;
         Set(r, "PanelBg", glass ? Color.FromArgb((byte)(Math.Clamp(s.Opacity, 40, 100) * 255 / 100), back.R, back.G, back.B) : back);
@@ -62,6 +74,8 @@ public static class ThemeManager
         try { return ColorConverter.ConvertFromString(s) as Color?; }
         catch (FormatException) { return null; }
     }
+    private static Color Blend(Color a, Color b, double t) => Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+    private static LinearGradientBrush Gradient(Color a, Color b, Point end) { var g = new LinearGradientBrush(a, b, new(0, 0), end); g.Freeze(); return g; }
     private static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
     private static void Set(ResourceDictionary r, string key, Color c) { var b = new SolidColorBrush(c); b.Freeze(); r[key] = b; }
 }

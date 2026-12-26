@@ -52,6 +52,6 @@ public static class ImportExport
             if (x.Trigger.Length > 0 ? !triggers.Add(x.Trigger) : !auNames.Add(x.Name)) { skipped++; continue; }
             x.Id = 0; x.Enabled = false; au.Save(x); a++;
         }
-        return new ImportResult(s, a, skipped, pack.Settings);
+        return new ImportResult(s, a, skipped, pack.Settings?.Upgrade());
     }
 }
