@@ -131,7 +131,7 @@ public sealed unsafe class ClipboardService : IDisposable
     }
 
     /// <summary>Fuera del bloqueo del portapapeles: normaliza a PNG y crea la miniatura.</summary>
-    private static bool FinishImage(ClipCapture c, int maxMb)
+    public static bool FinishImage(ClipCapture c, int maxMb)
     {
         var src = Decode(c.ImagePng!);
         c.Width = src.PixelWidth; c.Height = src.PixelHeight;
@@ -167,6 +167,23 @@ public sealed unsafe class ClipboardService : IDisposable
     // ── Operaciones públicas ──────────────────────────────────────────────
 
     public string? GetText() => _loop.Dispatcher.Invoke(() => Try(() => Open(() => Has(Native.CF_UNICODETEXT) ? Text() : null)));
+
+    /// <summary>Imagen copiada, en PNG. También si lo copiado es un archivo de imagen.</summary>
+    public byte[]? GetImage()
+    {
+        var (raw, file) = _loop.Dispatcher.Invoke(() => Try(() => Open(() => Has(Native.CF_HDROP) && Files().FirstOrDefault(Images.IsImage) is { } f ? (null, f) : (Bytes(PngFmt, 200L << 20) ?? (Bytes(Native.CF_DIB, 400L << 20) is { Length: > 40 } d ? BmpFile(d) : null), (string?)null))));
+        try { if (file is not null) return File.ReadAllBytes(file); return raw is null ? null : raw[0] == 'B' ? Encode(Decode(raw)) : raw; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ExternalException or ArgumentException) { return null; }
+    }
+    public IReadOnlyList<string> GetFiles() => _loop.Dispatcher.Invoke(() => Try(() => Open(() => Has(Native.CF_HDROP) ? Files() : []))) ?? [];
+
+    /// <summary>Envuelve HTML en el formato que esperan Word y los correos, con sus posiciones en bytes.</summary>
+    public static string HtmlFormat(string fragment)
+    {
+        const string head = "Version:0.9\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n", a = "<html><body><!--StartFragment-->", b = "<!--EndFragment--></body></html>";
+        var h = string.Format(head, 0, 0, 0, 0).Length; var n = Encoding.UTF8.GetByteCount(fragment);
+        return string.Format(head, h, h + a.Length + n + b.Length, h + a.Length, h + a.Length + n) + a + fragment + b;
+    }
 
     public void Set(ClipboardContent c) => Set(c, false);
 

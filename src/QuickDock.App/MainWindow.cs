@@ -8,6 +8,7 @@ using QuickDock.App.Controls;
 using QuickDock.App.Pages;
 using QuickDock.App.Services;
 using QuickDock.App.Themes;
+using QuickDock.App.Tools;
 using QuickDock.Core.Models;
 using QuickDock.Windows;
 
@@ -31,12 +32,17 @@ public abstract class Page : UserControl
 
 public sealed class MainWindow : Window
 {
-    private static readonly (string Name, string Glyph, Func<Page> Make)[] Sections =
+    /// <param name="Group">Vacío para las secciones de siempre; si no, la categoría de la herramienta.</param>
+    private sealed record Section(string Id, string Name, string Glyph, string Group, Func<Page> Make);
+    private static readonly Section[] Sections =
     [
-        ("Inicio", "\uE80F", () => new HomePage()), ("Portapapeles", "\uE77F", () => new ClipsPage()), ("Snippets", "\uE8F1", () => new SnippetsPage()),
-        ("Automatizaciones", "\uE945", () => new AutomationsPage()), ("Herramientas", "\uE8AC", () => new ToolsPage()), ("Lanzador", "\uE721", () => new LauncherPage()),
-        ("Estadísticas", "\uE9D2", () => new StatsPage()), ("Configuración", "\uE713", () => new SettingsPage()),
+        S("Inicio", "\uE80F", () => new HomePage()), S("Portapapeles", "\uE77F", () => new ClipsPage()), S("Snippets", "\uE8F1", () => new SnippetsPage()),
+        S("Automatizaciones", "\uE945", () => new AutomationsPage()), S("Herramientas", "\uE8AC", () => new ToolsPage()) with { Name = "Transformar texto" }, S("Lanzador", "\uE721", () => new LauncherPage()),
+        S("Estadísticas", "\uE9D2", () => new StatsPage()), S("Configuración", "\uE713", () => new SettingsPage()),
+        .. Toolbox.All.Select(t => new Section(t.Id, t.Name, t.Glyph, t.Category, t.Make)),
     ];
+    private static Section S(string name, string glyph, Func<Page> make) => new(name, name, glyph, "", make);
+    private const int Fixed = 8;
     private readonly Page?[] _pages = new Page?[Sections.Length];
     private readonly RadioButton[] _nav = new RadioButton[Sections.Length];
     private readonly Border _host = new() { Padding = new(28, 8, 28, 20) };
@@ -50,13 +56,15 @@ public sealed class MainWindow : Window
     /// <summary>Foto de la ventana con los colores anteriores.</summary>
     private readonly Image _shot = new() { Visibility = Visibility.Collapsed, IsHitTestVisible = false, Stretch = Stretch.Fill };
     private readonly Grid _stage = new();
-    private const double NavStep = 38;
+    private readonly StackPanel _items = new();
+    private readonly Border _side = new() { Width = 214 };
+    private readonly HashSet<string> _closed = Services.Hub.Current.State.Get<HashSet<string>>("nav.closed");
     private int _current = -1;
     private bool _switching, _closing;
 
     public MainWindow()
     {
-        Title = "QuickDock"; Width = 1080; Height = 740; MinWidth = 860; MinHeight = 560;
+        Title = "QuickDock"; Width = 1120; Height = Math.Min(860, SystemParameters.WorkArea.Height - 40); MinWidth = 860; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen; UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         var frames = System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/QuickDock;component/Assets/quickdock.ico"), 0, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
@@ -66,18 +74,17 @@ public sealed class MainWindow : Window
         SetResourceReference(BackgroundProperty, "Bg"); SetResourceReference(ForegroundProperty, "Text"); SetResourceReference(FontFamilyProperty, "Ui"); FontSize = 13;
         WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 38, GlassFrameThickness = new(0, 0, 0, 1), ResizeBorderThickness = new(6), UseAeroCaptionButtons = false });
 
-        var nav = new StackPanel { Margin = new(12, 0, 12, 12) };
-        nav.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new(10, 12, 0, 18), Children = { logo, Ui.Text("QuickDock", "Heading", new(10, 3, 0, 0)) } });
-        var items = new StackPanel();
-        nav.Children.Add(new Grid { Children = { _marker, items } });
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(22, 12, 0, 18), Children = { logo, Ui.Text("QuickDock", "Heading", new(10, 3, 0, 0)) } };
         for (var i = 0; i < Sections.Length; i++)
         {
-            var n = i;
-            _nav[i] = new RadioButton { Content = Sections[i].Name, Tag = Sections[i].Glyph, GroupName = "Nav", ToolTip = $"Ctrl+{i + 1}" }.Res(StyleProperty, "Nav");
+            var n = i; var x = Sections[i];
+            _nav[i] = new RadioButton { Content = x.Name, Tag = x.Glyph, GroupName = "Nav", ToolTip = i < Fixed ? $"Ctrl+{i + 1}" : Toolbox.Get(x.Id).Help }.Res(StyleProperty, "Nav");
+            if (i >= Fixed) { _nav[i].MinHeight = 32; _nav[i].ContextMenuOpening += (_, e) => { e.Handled = true; ToolMenu(n); }; _nav[i].ContextMenu = new(); }
             _nav[i].Checked += (_, _) => { if (!_switching) _ = Go(n, null); };
-            items.Children.Add(_nav[i]);
         }
-        var side = new Border { Child = nav, Width = 208 }.Res(Border.BackgroundProperty, "SideBg");
+        BuildNav();
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Padding = new(12, 0, 2, 12), Content = new Grid { Children = { _marker, _items } } };
+        DockPanel.SetDock(brand, Dock.Top); _side.Child = new DockPanel { Children = { brand, scroll } }; _side.Res(Border.BackgroundProperty, "SideBg"); var side = _side;
         var caption = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Height = 38 };
         foreach (var (g, tip, act) in new (string, string, Action)[] { ("\uE921", "Minimizar", () => WindowState = WindowState.Minimized), ("\uE922", "Maximizar", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized), ("\uE8BB", "Cerrar", Close) })
         {
@@ -115,8 +122,8 @@ public sealed class MainWindow : Window
         Motion.Play(size, ScaleTransform.ScaleXProperty, 0.3, 1, 900, true, Motion.Lively); Motion.Play(size, ScaleTransform.ScaleYProperty, 0.3, 1, 900, true, Motion.Lively);
         Motion.Play(turn, RotateTransform.AngleProperty, -180, 0, 900, true, Motion.Soft);
         Motion.Play(move, TranslateTransform.XProperty, -70, 0, 800, true, Motion.Lively, 260); Motion.Play(move, TranslateTransform.YProperty, -64, 0, 800, true, Motion.Lively, 260);
-        for (var i = 0; i < _nav.Length; i++) Motion.In(_nav[i], x: -26, delay: 60 + i * 34, ms: 620);
-        Motion.In(_marker, x: -26, delay: 60 + Math.Max(0, _current) * 34, ms: 620);
+        for (var i = 0; i < _items.Children.Count; i++) Motion.In((FrameworkElement)_items.Children[i], x: -26, delay: 60 + Math.Min(i, 14) * 30, ms: 620);
+        Motion.In(_marker, x: -26, delay: 60 + Math.Clamp(_current, 0, 14) * 30, ms: 620);
     }
 
     /// <summary>Los colores nuevos se abren en círculo desde el ratón sobre una foto de los anteriores.</summary>
@@ -146,19 +153,62 @@ public sealed class MainWindow : Window
     public void GoTo(string path)
     {
         var p = path.Split('/', 2);
-        var i = Array.FindIndex(Sections, s => s.Name == p[0]);
+        var i = Array.FindIndex(Sections, s => s.Id == p[0]);
         if (i >= 0) _ = Go(i, p.Length > 1 ? p[1] : null);
     }
+
+    // ── Menú lateral ──────────────────────────────────────────────────────
+
+    /// <summary>Las secciones de siempre, las herramientas favoritas y las demás por categorías plegables.</summary>
+    private void BuildNav()
+    {
+        _items.Children.Clear(); var fav = Services.Hub.Current.Favorites.All().Where(f => f.Kind == FavoriteKinds.Module).Select(f => f.Ref).ToHashSet();
+        for (var i = 0; i < Fixed; i++) _items.Children.Add(_nav[i]);
+        void Group(string name, IEnumerable<int> which)
+        {
+            var list = which.ToList(); if (list.Count == 0) return;
+            var open = !_closed.Contains(name); var arrow = Ui.Icon(open ? "\uE70D" : "\uE76C", 9); arrow.Margin = new(0, 1, 0, 0); arrow.Width = 18;
+            var b = Ui.Button(name, () => { if (!_closed.Remove(name)) _closed.Add(name); Services.Hub.Current.State.Set("nav.closed", _closed); BuildNav(); }, "Quiet");
+            b.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { arrow, Ui.Text(name, "MutedText") } }; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new(6, 5, 6, 5); b.Margin = new(0, 10, 0, 2);
+            System.Windows.Automation.AutomationProperties.SetName(b, $"{name}, {(open ? "desplegado" : "plegado")}"); _items.Children.Add(b);
+            if (open) foreach (var i in list) _items.Children.Add(_nav[i]);
+        }
+        var tools = Enumerable.Range(Fixed, Sections.Length - Fixed).ToList();
+        Group("Favoritos", tools.Where(i => fav.Contains(Sections[i].Id)));
+        foreach (var c in Toolbox.Categories) Group(c, tools.Where(i => Sections[i].Group == c && !fav.Contains(Sections[i].Id)));
+        Mark(false);
+    }
+    private void ToolMenu(int i)
+    {
+        var hub = Services.Hub.Current; var id = Sections[i].Id; var on = hub.Favorites.Is(FavoriteKinds.Module, id);
+        var m = new ContextMenu { PlacementTarget = _nav[i] }; m.Items.Add(Ui.Item(on ? "Quitar de favoritos" : "Añadir a favoritos", () => ToggleFavorite(id)));
+        m.Items.Add(Ui.Item("Asignar un atajo global", () => GoTo("Configuración/Atajos"))); m.IsOpen = true;
+    }
+    public bool ToggleFavorite(string tool) { var on = Services.Hub.Current.Favorites.Toggle(FavoriteKinds.Module, tool); BuildNav(); return on; }
+    /// <summary>Lleva la marca a la sección actual; si está en un grupo plegado, la esconde.</summary>
+    private void Mark(bool animate)
+    {
+        if (_current < 0) { _marker.Visibility = Visibility.Hidden; return; }
+        _items.UpdateLayout(); var nav = _nav[_current]; var seen = _items.Children.Contains(nav); _marker.Visibility = seen ? Visibility.Visible : Visibility.Hidden; if (!seen) return;
+        if (_items.ActualHeight < 1) { Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Mark(false)); return; }
+        double top = 0; foreach (FrameworkElement e in _items.Children) { top += e.Margin.Top; if (e == nav) break; top += e.ActualHeight + e.Margin.Bottom; }
+        _marker.MoveTo(top + 1, nav.MinHeight, animate); if (IsLoaded) nav.BringIntoView();
+    }
+    /// <summary>Oculta el menú para escribir sin distracciones.</summary>
+    public void SetZen(bool on) => _side.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+    private static void Hub_Used(int i) { if (i >= Fixed) Services.Hub.Current.LauncherData.RecordUse("module:" + Sections[i].Id); }
 
     private async Task Go(int i, string? sub)
     {
         if (i != _current)
         {
             if (_current >= 0 && !await _pages[_current]!.LeaveAsync()) { Check(_current); return; }
-            var old = _current; _current = i;
-            var page = _pages[i] ??= Sections[i].Make();
+            Page page;
+            try { page = _pages[i] ??= Sections[i].Make(); }
+            catch (Exception e) { Services.Hub.LogError(e); if (_current >= 0) Check(_current); Services.Hub.Current.Toast($"No se pudo abrir {Sections[i].Name}. El detalle está en errores.log"); return; } // sin esto, un fallo dejaría el menú muerto
+            var old = _current; _current = i; if (i >= Fixed && !_items.Children.Contains(_nav[i])) { _closed.Remove(Sections[i].Group); _closed.Remove("Favoritos"); BuildNav(); }
             _ghost.Child = null; // puede ser la misma página, si se vuelve antes de que termine de irse
-            _marker.MoveTo(i * NavStep + 1, 36, old >= 0);
+            Mark(old >= 0);
             if (old >= 0 && Motion.Any)
             {
                 var gone = _host.Child; _host.Child = page;
@@ -169,6 +219,7 @@ public sealed class MainWindow : Window
             else _host.Child = page;
             Check(i);
             page.Enter(sub);
+            Hub_Used(i);
             // Hacia abajo en el menú, la página nueva llega desde abajo; hacia arriba, desde arriba
             Motion.Cascade(page, y: i > old ? 34 : -34, delay: old < 0 ? 140 : 30);
             return;

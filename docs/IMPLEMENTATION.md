@@ -9,5 +9,6 @@
 | 5 Lanzador y herramientas | Proveedores, orden, cálculo, transformaciones | Pruebas unitarias y uso real |
 | 6 Diseño | Temas, personalización, estadísticas, accesibilidad | Revisión con capturas en oscuro y claro |
 | 7 Distribución | Instalador, documentación, ejemplo | Instala, arranca y desinstala limpio |
+| 8 Herramientas | Doce módulos, órdenes `>`, favoritos y atajos | Pruebas unitarias, `QuickDock.Shots --comprobar` y capturas |
 
 El estado real y lo que falta por comprobar está en [`ESTADO.md`](ESTADO.md).

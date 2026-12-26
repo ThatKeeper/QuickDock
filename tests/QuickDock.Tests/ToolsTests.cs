@@ -48,7 +48,7 @@ public class ToolsTests
     public void MarkdownToHtml()
     {
         var h = Markdown.ToHtml("# Título\n\nHola **mundo** y `a<b`\n\n- uno\n- dos\n\n1. x\n\n> cita\n\n```\n<x>\n```\n[l](http://a.b)");
-        foreach (var x in new[] { "<h1>Título</h1>", "<strong>mundo</strong>", "<code>a&lt;b</code>", "<ul>\n<li>uno</li>\n<li>dos</li>\n</ul>", "<ol>", "<blockquote>\n<p>cita</p>", "<pre><code>&lt;x&gt;</code></pre>", "<a href=\"http://a.b\">l</a>" })
+        foreach (var x in new[] { "<h1>Título</h1>", "<strong>mundo</strong>", "<code>a&lt;b</code>", "<ul>\n<li>uno</li>\n<li>dos</li>\n</ul>", "<ol>", "<blockquote>\n<p>cita</p>", "<pre><code>&lt;x&gt;\n</code></pre>", "<a href=\"http://a.b\">l</a>" })
             Assert.Contains(x, h);
         Assert.Contains("snake_case_name", Markdown.ToHtml("snake_case_name"));
     }

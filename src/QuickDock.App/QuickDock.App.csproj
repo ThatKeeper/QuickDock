@@ -15,5 +15,6 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
     <Resource Include="Assets\*.ico" />
   </ItemGroup>
+  <ItemGroup><PackageReference Include="AvalonEdit" Version="6.3.1.120" /></ItemGroup>
   <ItemGroup><Using Include="System.IO" /></ItemGroup>
 </Project>

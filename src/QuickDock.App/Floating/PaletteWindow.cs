@@ -86,7 +86,7 @@ public sealed partial class PaletteWindow : FloatingWindow
         {
             PaletteMode.Insert => ("Insertar plantilla o snippet", "\uE8F1"),
             PaletteMode.Tools => (selection ? "Transformar la selección" : "Transformar el texto copiado", "\uE8AC"),
-            _ => ("Busca apps, archivos, comandos o calcula", "\uE721"),
+            _ => ("Busca apps, archivos o calcula. > para herramientas", "\uE721"),
         };
         AutomationProperties.SetName(_search, (string)_search.Tag);
         _foot.Content = mode switch
@@ -118,12 +118,12 @@ public sealed partial class PaletteWindow : FloatingWindow
 
     private List<LauncherItem> Snippets(string q)
     {
-        var fav = Hub.Favorites.All().Where(f => f.Kind == FavoriteKinds.Snippet).Select(f => f.Ref).ToHashSet();
-        return [.. Hub.Snippets.All().Select(s =>
+        var fav = Hub.Favorites.All().Select(f => $"{f.Kind}:{f.Ref}").ToHashSet();
+        return [.. Hub.Insertable().Select(s =>
         {
             var score = q.Trim() == "" ? 1 : Q.Best(q, s.Name, s.Trigger, s.Category, s.Content.Length > 400 ? s.Content[..400] : s.Content);
-            var i = SnippetProvider.Item(Hub, s, score == 0 ? 0 : score + (s.LastUsed is { } l ? LauncherEngine.Frecency(s.UseCount, l, DateTime.Now) : 0) + (fav.Contains(s.Id.ToString()) ? 30 : 0));
-            i.Favorite = fav.Contains(s.Id.ToString());
+            var i = SnippetProvider.Item(Hub, s, score == 0 ? 0 : score + (s.LastUsed is { } l ? LauncherEngine.Frecency(s.UseCount, l, DateTime.Now) : 0));
+            if (i.Favorite = fav.Contains(i.Key)) i.Score += 30;
             return i;
         }).Where(i => i.Score > 0).OrderByDescending(i => i.Score)];
     }

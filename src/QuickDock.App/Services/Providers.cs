@@ -5,6 +5,7 @@ using QuickDock.Core.Launcher;
 using QuickDock.Core.Models;
 using QuickDock.Core.Storage;
 using QuickDock.Core.Text;
+using QuickDock.Core.Tools;
 using QuickDock.Windows;
 
 namespace QuickDock.App.Services;
@@ -73,11 +74,12 @@ public sealed class CalcProvider(Hub hub) : ILauncherProvider
 {
     public IEnumerable<LauncherItem> Query(string q, CancellationToken ct)
     {
+        if (Units.Parse(q) is { } u) { var r = $"{Calculator.Format(u.Result)} {u.To.Symbol}"; yield return new() { Key = "command:units", Title = r, Subtitle = $"{Calculator.Format(u.Value)} {u.From.Symbol} · Enter copia, Ctrl+Enter pega", Glyph = "\uE8AB", Kind = "Conversión", Score = 130, Run = () => hub.Publish(r), RunAlt = () => _ = hub.PasteTextAsync(r) }; }
         var forced = Q.After(q, "calc", "=") ?? (q.StartsWith('=') ? q[1..] : null);
         var e = forced ?? q;
         if (forced is null && !Calculator.LooksLikeExpression(e) || !Calculator.TryEvaluate(e, out var v)) yield break;
         var s = Calculator.Format(v);
-        yield return new() { Key = "command:calc", Title = s, Subtitle = $"{e} · Enter copia, Ctrl+Enter pega", Glyph = "\uE8EF", Kind = "Cálculo", Score = 130, Run = () => { hub.Clipboard.Set(new() { Text = s }); hub.Toast($"Copiado: {s}"); }, RunAlt = () => _ = hub.PasteTextAsync(s) };
+        yield return new() { Key = "command:calc", Title = s, Subtitle = $"{e} · Enter copia, Ctrl+Enter pega", Glyph = "\uE8EF", Kind = "Cálculo", Score = 130, Run = () => { hub.History.Add("calc", e.Trim(), s); hub.Publish(s, $"Copiado: {s}"); }, RunAlt = () => { hub.History.Add("calc", e.Trim(), s); _ = hub.PasteTextAsync(s); } };
     }
 }
 
@@ -85,14 +87,14 @@ public sealed class SnippetProvider(Hub hub) : ILauncherProvider
 {
     public static LauncherItem Item(Hub hub, Snippet s, double score) => new()
     {
-        Key = "snippet:" + s.Id, Title = s.Name, Subtitle = s.Trigger.Length > 0 ? s.Trigger : s.Category, Glyph = s.Image is not null ? "\uEB9F" : "\uE8F1", Kind = "Snippet",
+        Key = s.Id < 0 ? "template:" + -s.Id : "snippet:" + s.Id, Title = s.Name, Subtitle = s.Trigger.Length > 0 ? s.Trigger : s.Category, Glyph = s.Image is not null ? "\uEB9F" : s.Id < 0 ? "\uE8A5" : "\uE8F1", Kind = s.Id < 0 ? "Plantilla" : "Snippet",
         Preview = () => s.Image is not null ? "(imagen)" : s.Content, Score = score, Run = () => _ = hub.RunSnippetAsync(s),
         RunAlt = () => { hub.Target = 0; _ = hub.RunSnippetAsync(s); },
     };
     public IEnumerable<LauncherItem> Query(string q, CancellationToken ct)
     {
         var only = Q.After(q, "snippet", "snippets");
-        foreach (var s in hub.Snippets.All())
+        foreach (var s in hub.Insertable())
         {
             var score = only is not null ? (only == "" ? 50 : Q.Best(only, s.Name, s.Trigger, s.Category) + 30) : Q.Best(q, s.Name, s.Trigger) * 0.95;
             if (only is { Length: > 0 } && score <= 30) continue;

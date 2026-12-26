@@ -52,7 +52,7 @@ public sealed class LauncherPage : Page
         var s = Hub.Settings;
         var keys = new KeyCaps(Hub.LauncherKeys);
         var examples = new StackPanel();
-        foreach (var (q, what) in new[] { ("25*4  ·  15% de 200", "Calcula al escribir"), ("google minecraft mods", "Busca en la web con la palabra clave"), ("open github", "Abre un enlace, una app o una carpeta"), ("clip factura", "Busca en el historial"), ("snippet firma", "Inserta un snippet"), ("archivo informe", "Busca solo archivos y carpetas"), ("time  ·  date", "Hora y fecha"), ("mayusculas", "Transforma el portapapeles") })
+        foreach (var (q, what) in new[] { ("25*4  ·  15% de 200", "Calcula al escribir"), ("google minecraft mods", "Busca en la web con la palabra clave"), ("open github", "Abre un enlace, una app o una carpeta"), ("clip factura", "Busca en el historial"), ("snippet firma", "Inserta un snippet"), ("archivo informe", "Busca solo archivos y carpetas"), ("time  ·  date", "Hora y fecha"), ("mayusculas", "Transforma el portapapeles"), ("> calc sqrt(144)", "Calcula o convierte unidades"), ("> remind 30m Revisar correo", "Crea un recordatorio"), ("> json  ·  > color", "Herramientas y sus acciones rápidas"), ("> focus 45", "Empieza un enfoque de 45 minutos") })
         {
             var a = Ui.Text(q); a.SetResourceReference(TextBlock.FontFamilyProperty, "Mono"); a.Width = 230;
             examples.Children.Add(new DockPanel { Margin = new(0, 0, 0, 6), Children = { a, Ui.Text(what, "Muted") } });
@@ -64,6 +64,7 @@ public sealed class LauncherPage : Page
         var known = new Dictionary<string, string>();
         foreach (var x in Hub.Snippets.All()) known["snippet:" + x.Id] = x.Name; foreach (var x in Hub.Automations.All()) known["automation:" + x.Id] = x.Name; foreach (var x in TextTools.All) known["tool:" + x.Id] = x.Name;
         foreach (var x in Hub.Apps.Apps) known["app:" + x.Id] = x.Name;
+        foreach (var x in Hub.Templates.All()) known["template:" + x.Id] = x.Name; foreach (var x in Tools.Toolbox.All) known["module:" + x.Id] = x.Name; foreach (var x in Tools.Toolbox.Actions) known["action:" + x.Id] = x.Name;
         foreach (var (kind, id) in Hub.Favorites.All())
         {
             if (kind == "clip" && long.TryParse(id, out var cid)) { if (Hub.Clips.Get(cid) is not { } c) continue; known["clip:" + id] = new ClipVm(c, _ => null).Preview is { Length: > 0 } p ? p.Split('\n')[0] : "Imagen"; }

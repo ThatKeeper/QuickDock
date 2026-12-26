@@ -1,5 +1,5 @@
 ﻿; Compilar con installer\build.ps1. Instala por usuario, sin permisos de administrador.
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 [Setup]
 AppId={{7B0D5C1E-52C4-4C0B-9B55-0E4B6D1C9A21}
 AppName=QuickDock

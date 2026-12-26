@@ -19,6 +19,8 @@ static class P
     {
         var o = Directory.CreateDirectory(args[0]).FullName;
         var dir = Directory.CreateTempSubdirectory("qd-shots").FullName;
+        // Datos inofensivos para medir la app publicada: ni escucha, ni registra, ni ocupa atajos
+        if (args.Contains("--datos")) { using var q = new Database(Path.Combine(o, "quickdock.db")); foreach (var x in Seeds.Snippets()) new SnippetRepository(q).Save(x); new SettingsStore(q).Save(new() { FirstRunDone = true, ClipboardEnabled = false, ExpansionEnabled = false, FileSearchEnabled = false, Hotkeys = AppSettings.DefaultHotkeys().Keys.ToDictionary(k => k, _ => "") }); return; }
         Environment.SetEnvironmentVariable("QUICKDOCK_DATA_DIR", dir);
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var app = new QuietApp(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown; app.Resources.MergedDictionaries.Add(new() { Source = new("pack://application:,,,/QuickDock;component/Themes/Theme.xaml") });
@@ -31,7 +33,7 @@ static class P
             for (var d = 0; d < 200; d++) { for (var i = r.Next(3, 28); i > 0; i--) st.Record(Metrics.Copy, "", 0, DateTime.Today.AddDays(-d)); for (var i = r.Next(0, 8); i > 0; i--) { st.Record(Metrics.Snippet, i % 2 == 0 ? "firma:" : "correo:", 90, DateTime.Today.AddDays(-d)); st.Record(Metrics.Paste, "", 0, DateTime.Today.AddDays(-d)); } if (d % 3 == 0) st.Record(Metrics.Tool, "Formatear JSON", 0, DateTime.Today.AddDays(-d)); }
             new SettingsStore(db).Save(new() { FirstRunDone = true, ClipboardEnabled = false, ExpansionEnabled = false, Hotkeys = AppSettings.DefaultHotkeys(), CloseOnFocusLoss = false, Animations = AnimationLevel.None, Transparency = false });
         }
-        using (var db = new Database(Path.Combine(dir, "ejemplo.db")))
+        if (!args.Contains("--herramientas")) using (var db = new Database(Path.Combine(dir, "ejemplo.db")))
         {
             var sn = new SnippetRepository(db); foreach (var s in Seeds.Snippets().Concat(Seeds.DeveloperSnippets())) sn.Save(s); var au = new AutomationRepository(db); foreach (var a in Seeds.Automations()) au.Save(a);
             File.WriteAllText(Path.Combine(o, "ejemplo.json"), ImportExport.Export(sn, au, new AppSettings(), false));
@@ -47,6 +49,9 @@ static class P
         hub.Favorites.Set("clip", "4", true); hub.Clips.SetPinned(1, true); hub.Clips.SetTags(2, ["ventas"]);
 
         if (args.Contains("--movimiento")) { Console.OutputEncoding = System.Text.Encoding.UTF8; var bad = MotionCheck.Run(hub, Pump, o); hub.Dispose(); Environment.Exit(bad); }
+        app.DispatcherUnhandledException += (_, e) => { Console.WriteLine("ERROR " + e.Exception); e.Handled = true; };
+        if (args.Contains("--comprobar")) { Console.OutputEncoding = System.Text.Encoding.UTF8; var bad = ToolCheck.Run(hub, Pump); hub.Dispose(); try { Directory.Delete(dir, true); } catch (IOException) { } Environment.Exit(bad); }
+        if (args.Contains("--herramientas")) { ToolShots.Run(hub, o, args.Contains("--claro"), Pump, Save, args.FirstOrDefault(a => a.StartsWith("--solo="))?[7..] ?? ""); hub.Dispose(); try { Directory.Delete(dir, true); } catch (IOException) { } Environment.Exit(0); }
         foreach (var (theme, suffix) in new[] { (QuickDock.Core.Models.ThemeMode.Dark, ""), (QuickDock.Core.Models.ThemeMode.Light, "-claro") })
         {
             hub.Settings.Theme = theme; ThemeManager.Apply(hub.Settings);

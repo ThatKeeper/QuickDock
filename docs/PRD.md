@@ -22,6 +22,9 @@ Velocidad, teclado primero, personalización, ligereza, diseño. Si chocan, gana
 | A1 | Automatizaciones por bloques | Disparador, atajo o ejecución manual; queda registro |
 | T1 | Herramientas de texto | Sobre la selección o el portapapeles, con vista previa |
 | L1 | Lanzador | Apps, archivos, web, snippets, clips, herramientas, cálculo, automatizaciones y ajustes |
+| H1 | Doce herramientas integradas ([`HERRAMIENTAS.md`](HERRAMIENTAS.md)) | Cada una se abre desde el menú y con `>`, manda sus resultados al portapapeles de QuickDock y recuerda su estado |
+| H2 | Archivos | Ninguna conversión modifica el original |
+| H3 | Avisos | Recordatorios y enfoque funcionan con la ventana cerrada |
 | S1 | Estadísticas locales | Día, semana y mes; la fórmula del tiempo ahorrado está a la vista |
 | X1 | Importar y exportar JSON | Ida y vuelta sin pérdidas; las automatizaciones importadas llegan desactivadas |
 

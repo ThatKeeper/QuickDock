@@ -43,6 +43,10 @@ public static class ThemeManager
         r["AccentFill"] = Gradient(Blend(accent, darkInk ? Colors.White : Colors.Black, 0.22), accent, new(1, 1));
         r["SideBg"] = IsDark ? Gradient(C("#1E1D42"), C("#0F0F21"), new(0.35, 1)) : Gradient(C("#FFFFFF"), C("#EDE8FB"), new(0.35, 1));
         Set(r, "Danger", C(IsDark ? "#FF7A7A" : "#B3261E")); Set(r, "Good", C(IsDark ? "#6FCF97" : "#1E7B45"));
+        // Sintaxis y diferencias: legibles sobre Surface en los dos temas
+        Set(r, "SynKey", accent); Set(r, "SynString", C(IsDark ? "#8FD9AE" : "#1B7040")); Set(r, "SynNumber", C(IsDark ? "#F2C879" : "#8A5300")); Set(r, "SynWord", C(IsDark ? "#7FB4FF" : "#1F5CB8"));
+        Color Tint(string hex, byte a) { var x = C(hex); return Color.FromArgb(a, x.R, x.G, x.B); }
+        Set(r, "DiffAdd", Tint("#2FA866", 40)); Set(r, "DiffAddMark", Tint("#2FA866", 110)); Set(r, "DiffDel", Tint("#E5484D", 40)); Set(r, "DiffDelMark", Tint("#E5484D", 110)); Set(r, "DiffGap", Color.FromArgb(IsDark ? (byte)14 : (byte)18, C(text).R, C(text).G, C(text).B)); Set(r, "Found", Tint("#F2C14E", 90));
         var glass = s.Transparency && WindowChromeHelper.SupportsAcrylic && !SystemParameters.HighContrast;
         Set(r, "PanelBg", glass ? Color.FromArgb((byte)(Math.Clamp(s.Opacity, 40, 100) * 255 / 100), back.R, back.G, back.B) : back);
         r["Radius"] = new CornerRadius(s.Radius);

@@ -64,4 +64,18 @@ public static class Seeds
     private static Snippet S(string name, string trigger, string content, string category, string description = "") =>
         new() { Name = name, Trigger = trigger, Content = content, Category = category, Description = description };
     private static AutomationStep Step(string type, params (string, string)[] p) => new() { Type = type, Params = p.ToDictionary(x => x.Item1, x => x.Item2) };
+
+    /// <summary>Punto de partida de la biblioteca. Se crean una vez y se pueden borrar.</summary>
+    public static IEnumerable<Template> Templates()
+    {
+        static Template T(string name, string cat, string tags, string text, string help = "") => new() { Name = name, Category = cat, Tags = tags, Content = text, Description = help };
+        yield return T("Seguimiento", "Correos electrónicos", "cliente, correo", "Hola, {nombre}:\n\nTe escribo para dar seguimiento a {asunto}. ¿Has podido revisarlo?\n\n{cursor}\n\nQuedo atento.\n\n{firma}");
+        yield return T("Envío de documento", "Correos electrónicos", "adjunto, correo", "Hola, {nombre}:\n\nTe adjunto {documento}. Si ves algo que cambiar, dímelo antes del {date+3:dddd D [de] MMMM}.\n\n{firma}");
+        yield return T("Gracias, lo reviso", "Respuestas frecuentes", "soporte", "Gracias por avisar, {nombre}. Lo reviso y te respondo {plazo=hoy mismo|mañana|esta semana}.");
+        yield return T("Acta de reunión", "Trabajo", "reunión, notas", "# Reunión: {tema}\n\n**Fecha:** {date} {time}\n**Asistentes:** {asistentes}\n\n## Acuerdos\n\n- {cursor}\n\n## Pendientes\n\n| Tarea | Responsable | Fecha |\n|---|---|---|\n|  |  |  |\n");
+        yield return T("README de proyecto", "Documentación", "markdown", "# {proyecto}\n\n{descripcion}\n\n## Instalación\n\n```\n{instalacion?}\n```\n\n## Uso\n\n{cursor}\n");
+        yield return T("Informe de error", "Programación", "bug, soporte", "**Qué pasa:** {resumen}\n**Versión:** {version}\n**Frecuencia:** {frecuencia=siempre|a veces|una vez}\n\n**Pasos**\n1. {cursor}\n\n**Se esperaba:** {esperado}\n");
+        yield return T("Ficha de contacto", "Formularios", "datos", "Nombre: {nombre}\nTeléfono: {telefono}\nCorreo: {correo?}\nDirección: {direccion?}\nRegistrado: {datetime}\n");
+        yield return T("Lista de la semana", "Personal", "tareas", "# Semana del {date}\n\n- [ ] {cursor}\n- [ ] \n- [ ] \n");
+    }
 }

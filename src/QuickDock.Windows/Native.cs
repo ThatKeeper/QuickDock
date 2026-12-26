@@ -60,8 +60,11 @@ internal static unsafe partial class Native
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint h);
     [DllImport("user32.dll")] public static extern bool IsWindow(nint h);
-    [DllImport("user32.dll")] public static extern bool IsIconic(nint h);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint h, out uint pid);
+    [DllImport("user32.dll")] public static extern nint GetWindow(nint h, uint cmd);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(nint h);
+    [DllImport("user32.dll")] public static extern bool IsIconic(nint h);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint h, int a, out int v, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextW(nint h, StringBuilder s, int n);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(nint h, StringBuilder s, int n);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLongPtr(nint h, int i);

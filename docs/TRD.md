@@ -38,6 +38,11 @@ Core no conoce a las demás capas y se prueba sin Windows de por medio.
 8. **Índice de archivos propio y perezoso**, porque Windows Search puede estar desactivado.
 9. **Sin AllowsTransparency.** Obliga a componer por software; el acrílico lo pone DWM en Windows 11 y en Windows 10 se usa un fondo sólido.
 
+10. **Conversión en un temporal que se renombra al terminar.** Cancelar o fallar no deja archivos a medias y el original nunca es el destino.
+11. **Temporizadores de un solo disparo** en Enfoque y Recordatorios: se programa el próximo aviso, sin sondeo.
+12. **Las páginas se crean al abrirlas.** Si una falla, se anota y el resto del menú sigue funcionando.
+13. **Dependencias mínimas y locales**, con su licencia en [`LICENCIAS.md`](LICENCIAS.md). DOCX se lee y escribe sin biblioteca.
+
 ## Límites de Windows
 - Una app normal no puede escribir en ventanas elevadas (UIPI). QuickDock lo detecta, deja el contenido copiado y avisa.
 - Juegos y escritorios remotos pueden ignorar la entrada sintética.

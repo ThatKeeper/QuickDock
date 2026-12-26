@@ -23,12 +23,13 @@ public sealed class TriggerEditor : StackPanel
     public event Action? Changed;
 
     /// <param name="self">Identifica el elemento que se edita, para no compararlo consigo mismo.</param>
-    public TriggerEditor(Func<object, bool> self)
+    /// <param name="hotkey">Las plantillas solo tienen disparador.</param>
+    public TriggerEditor(Func<object, bool> self, bool hotkey = true)
     {
         _self = self;
         _trigger.SetResourceReference(TextBox.FontFamilyProperty, "Mono");
         var top = new Grid { ColumnDefinitions = { new(), new() { Width = new(16) }, new() } };
-        var a = Ui.Field("Disparador", _trigger); var b = Ui.Field("Atajo alternativo", _hotkey); Grid.SetColumn(b, 2); top.Children.Add(a); top.Children.Add(b);
+        var a = Ui.Field("Disparador", _trigger); var b = Ui.Field("Atajo alternativo", _hotkey); Grid.SetColumn(b, 2); top.Children.Add(a); if (hotkey) top.Children.Add(b); else Grid.SetColumnSpan(a, 3);
         Children.Add(top); Children.Add(_warn);
         var when = new WrapPanel(); foreach (var c in new[] { _now, _space, _enter, _tab }) { c.Margin = new(0, 0, 20, 8); when.Children.Add(c); }
         var rules = new WrapPanel(); foreach (var c in new[] { _word, _case, _keep }) { c.Margin = new(0, 0, 20, 8); rules.Children.Add(c); }

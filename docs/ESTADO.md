@@ -1,24 +1,32 @@
-# ESTADO · Versión 1.1.0 (26-12-2026)
+# ESTADO · Versión 1.2.0 (26-12-2026)
 
 Todo se probó en un solo equipo: Windows 11 Pro 26200, 4 núcleos, 6 GB de RAM, un monitor de 1280 × 1024 al 100 %.
 
 ## Comprobado
 | Qué | Cómo |
 |---|---|
-| Lógica: plantillas, disparadores, historial, migraciones, detección de secretos, cálculo, herramientas, importación | 127 pruebas unitarias (`tests/QuickDock.Tests`) |
-| Expansión, deshacer, formularios, contraseñas, historial, lanzador, herramientas, apps que se bloquean | 29 pruebas con la app real y teclado real, más 60 expansiones seguidas (`e2e.sh`) |
-| Aspecto en oscuro y claro | Capturas de las ocho secciones y de las ventanas flotantes (`tests/QuickDock.Shots`) |
+| Lógica: plantillas, disparadores, historial, migraciones, detección de secretos, cálculo, herramientas, conversiones, recordatorios, importación | 260 pruebas (`tests/QuickDock.Tests`) |
+| Imágenes: formatos, GIF, ICO, giros, QR de ida y vuelta | 24 pruebas (`tests/QuickDock.Windows.Tests`) |
+| Las doce herramientas dentro de la app: órdenes `>`, guardado, lotes, avisos, enfoque, originales intactos | 33 comprobaciones (`QuickDock.Shots <carpeta> --comprobar`) |
+| Actualizar los datos de la 1.1.0 con el ejecutable publicado | Conserva los snippets y deja copia `quickdock.db.v2.bak` |
+| Expansión, deshacer, formularios, contraseñas, historial, lanzador, herramientas, apps que se bloquean | **Última ejecución: versión 1.1.0.** 29 pruebas con teclado real, más 60 expansiones seguidas (`e2e.sh`) |
+| Aspecto en oscuro y claro | Capturas de todas las secciones, herramientas y ventanas flotantes (`tests/QuickDock.Shots`) |
 | Animaciones: avanzan, se interrumpen sin saltos y respetan «Reducidas» y «Ninguna» | Muestreo por fotograma y tiras de imágenes (`QuickDock.Shots <carpeta> --movimiento`); recorrido de paneles y avisos en `e2e.sh` |
-| Instalar, inicio automático, actualizar con la app abierta, desinstalar conservando los datos | Instalador en modo silencioso, en una carpeta temporal |
+| Instalar, inicio automático, actualizar con la app abierta, desinstalar conservando los datos | Instalador en modo silencioso, en una carpeta temporal. **Hecho con la 1.1.0**, no con la 1.2.0 |
 
 ## Medido
 | Requisito | Resultado |
 |---|---|
 | Panel visible en menos de 100 ms | 15–40 ms. La primera apertura tras arrancar tarda 40–150 ms, y hasta 582 ms con el ejecutable recién compilado o poca memoria libre |
 | CPU en reposo cercana a 0 % | 0 %. Al abrir el lanzador se indexan tus carpetas durante unos 20 s con prioridad mínima (1–4 % de un núcleo) |
-| Memoria | 42–88 MB privados; 100–187 MB de conjunto de trabajo |
+| Memoria | 42–88 MB privados; 100–187 MB de conjunto de trabajo. Al arrancar en segundo plano, 46–61 MB privados; la 1.1.0, 59–61 |
+| Comparar 20 000 líneas sin congelar la ventana | Pausa más larga de 67–95 ms |
 
 ## Sin comprobar
+- **`e2e.sh` con la 1.2.0.** Incluye cuatro casos nuevos (plantilla con disparador, `> calc`, `> remind`, atajo de herramienta) que compilan pero no se han ejecutado: el equipo estaba en uso.
+- **El cuentagotas en uso real**: se vio la lupa y se probó la conversión de color, no la captura con el ratón ni con varios monitores.
+- **Leer QR con la cámara**: el equipo no tiene.
+- **Los avisos nativos** de recordatorios y enfoque: se comprobó que saltan a su hora, no cómo los enseña Windows.
 - **Windows 10.** El código evita allí lo exclusivo de Windows 11, pero no se ha ejecutado.
 - **Varios monitores y escalas distintas del 100 %.** Está implementado por monitor, sin prueba real.
 - **La expansión en apps concretas** (Word, Chrome, Discord, terminales, VS Code). Las pruebas teclean en una ventana WPF propia.

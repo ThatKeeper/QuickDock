@@ -58,6 +58,7 @@ public static partial class TemplateEngine
                 continue;
             }
             if (m.Groups["a"].Success || m.Groups["o"].Success) continue; // {x:y} no es un campo
+            if (profile.TryGetValue(name.ToLowerInvariant(), out var own) && own.Length > 0) continue; // variable propia, definida en Configuración
             var def = m.Groups["d"].Success ? m.Groups["d"].Value : "";
             string[] choices = def.Contains('|') ? def.Split('|', StringSplitOptions.TrimEntries) : [];
             list.Add(new FieldSpec(name, Label(name), !m.Groups["q"].Success, choices.Length > 0 ? choices[0] : def, choices));

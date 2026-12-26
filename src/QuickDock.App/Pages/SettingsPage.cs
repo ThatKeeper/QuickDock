@@ -9,6 +9,7 @@ using QuickDock.Core.Expansion;
 using QuickDock.Core.Models;
 using ThemeMode = QuickDock.Core.Models.ThemeMode;
 using QuickDock.Core.Storage;
+using QuickDock.App.Tools;
 using QuickDock.Windows;
 
 namespace QuickDock.App.Pages;
@@ -111,8 +112,10 @@ public sealed class SettingsPage : Page
 
     private void Hotkeys()
     {
-        foreach (var (id, name, help) in new[] { ("clipboard", "Abrir el portapapeles", ""), ("launcher", "Abrir el lanzador", ""), ("launcherAlt", "Lanzador, atajo de reserva", "Solo se usa si el principal está ocupado."), ("insert", "Insertar plantilla o snippet", ""), ("tools", "Transformar la selección", ""), ("newSnippet", "Crear snippet con la selección", ""), ("pasteQueue", "Pegar el siguiente de la cola", ""), ("undo", "Deshacer la última expansión", "") })
+        var tools = Toolbox.All.Select(t => ("module:" + t.Id, t.Name, "")).Concat(Toolbox.Actions.Where(a => a.Hotkey).Select(a => ("action:" + a.Id, a.Name, ""))).ToArray();
+        foreach (var (id, name, help) in new[] { ("clipboard", "Abrir el portapapeles", ""), ("launcher", "Abrir el lanzador", ""), ("launcherAlt", "Lanzador, atajo de reserva", "Solo se usa si el principal está ocupado."), ("insert", "Insertar plantilla o snippet", ""), ("tools", "Transformar la selección", ""), ("newSnippet", "Crear snippet con la selección", ""), ("pasteQueue", "Pegar el siguiente de la cola", ""), ("undo", "Deshacer la última expansión", "") }.Concat(tools))
         {
+            if (id == tools[0].Item1) { Head("Herramientas"); _p.Children.Add(Ui.Text("Sin asignar de entrada. En un teclado español, Ctrl+Alt equivale a AltGr: mejor añade Shift o usa Win.", "Muted", new(0, 2, 0, 4))); }
             var st = Hub.HotkeyStates.TryGetValue(id, out var x) ? x : HotkeyState.Empty;
             var msg = st switch { HotkeyState.Taken => "Ocupado por otra aplicación. Elige otra combinación o cierra esa app.", HotkeyState.Duplicate => "Ya lo usa otra función de QuickDock.", HotkeyState.Invalid => "Necesita Ctrl, Alt o Win.", _ => help };
             var b = new HotkeyBox { Text = S.Hotkeys.GetValueOrDefault(id, "") };
@@ -198,11 +201,39 @@ public sealed class SettingsPage : Page
             t.TextChanged += (_, _) => { S.Profile[k] = t.Text.ReplaceLineEndings("\n"); Hub.SaveSettings(); };
             _p.Children.Add(Ui.Field(label, t));
         }
+        Head("Variables propias"); _p.Children.Add(Ui.Text("Escribe {nombre} en un snippet o una plantilla y se sustituirá por su valor sin preguntarte.", "Muted", new(0, 0, 0, 10))); _p.Children.Add(OwnVariables());
+    }
+
+    /// <summary>Se usan como {nombre} en snippets y plantillas, y no se vuelven a preguntar.</summary>
+    private StackPanel OwnVariables()
+    {
+        var p = new StackPanel();
+        void Draw()
+        {
+            p.Children.Clear();
+            foreach (var k in S.Profile.Keys.Where(k => !TemplateEngine.ProfileFields.ContainsKey(k)).Order().ToList())
+            {
+                var name = new TextBox { Text = k, Width = 170, Margin = new(0, 0, 6, 0) }.Res(FontFamilyProperty, "Mono"); var value = new TextBox { Text = S.Profile[k], Margin = new(0, 0, 6, 0) }; var key = k;
+                AutomationProperties.SetName(name, "Nombre de la variable"); AutomationProperties.SetName(value, "Valor de " + k);
+                value.TextChanged += (_, _) => { S.Profile[key] = value.Text; Hub.SaveSettings(); };
+                name.LostKeyboardFocus += (_, _) =>
+                {
+                    var n = new string([.. name.Text.Trim().ToLowerInvariant().Replace(' ', '_').Where(c => char.IsLetterOrDigit(c) || c == '_')]);
+                    if (n == key) { name.Text = key; return; }
+                    if (n.Length == 0 || S.Profile.ContainsKey(n) || TemplateEngine.Fields("{" + n + "}", new Dictionary<string, string>()).Count == 0) { Hub.Toast("Ese nombre está vacío, repetido o reservado"); name.Text = key; return; }
+                    S.Profile.Remove(key, out var v); S.Profile[n] = v ?? ""; key = n; name.Text = n; Hub.SaveSettings();
+                };
+                var del = Ui.Button("\uE711", () => { S.Profile.Remove(key); Hub.SaveSettings(); Draw(); }, "IconButton", "Quitar"); DockPanel.SetDock(del, Dock.Right);
+                p.Children.Add(new DockPanel { Margin = new(0, 0, 0, 6), Children = { del, name, value } });
+            }
+            var add = Ui.Button("Añadir variable", () => { var i = 1; while (S.Profile.ContainsKey("variable" + i)) i++; S.Profile["variable" + i] = ""; Hub.SaveSettings(); Draw(); }); add.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(add);
+        }
+        Draw(); return p;
     }
 
     private void Data()
     {
-        Row("Exportar", "Snippets, automatizaciones y configuración en un archivo JSON. No incluye el historial.", Ui.Button("Exportar…", Transfer.Export));
+        Row("Exportar", "Snippets, plantillas, automatizaciones y configuración en un archivo JSON. No incluye el historial.", Ui.Button("Exportar…", Transfer.Export));
         Row("Importar", "Añade lo que falte. Nunca sobrescribe lo que ya tienes.", Ui.Button("Importar…", () => _ = Transfer.ImportAsync()));
         Row("Carpeta de datos", Services.Hub.DataDir, Ui.Button("Abrir", () => Shell.Open(Services.Hub.DataDir)));
         Row("Restaurar configuración", "Vuelve a los ajustes iniciales. Conserva tus datos personales, snippets e historial.", Ui.Button("Restaurar…", async () => { if (await ConfirmWindow.AskAsync("¿Restaurar la configuración?", "Se pierden tus atajos, exclusiones y apariencia.", "Restaurar")) { Hub.ReplaceSettings(new AppSettings { DevSnippetsSeeded = S.DevSnippetsSeeded }); Show("Datos"); } }));

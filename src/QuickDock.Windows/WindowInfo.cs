@@ -33,6 +33,18 @@ public static class WindowInfo
         return found;
     }
 
+    /// <summary>La ventana ajena que queda justo detrás: la última en la que se estuvo trabajando.</summary>
+    public static nint Behind(nint h)
+    {
+        for (h = Native.GetWindow(h, 2); h != 0; h = Native.GetWindow(h, 2))
+        {
+            if (!Native.IsWindowVisible(h) || Native.IsIconic(h) || IsOwn(h) || (Native.GetWindowLongPtr(h, -20) & 0x08000088) != 0 || Title(h).Length == 0) continue; // ni herramientas, ni siempre visibles, ni las que no toman el foco
+            if (Native.DwmGetWindowAttribute(h, 14, out var cloaked, 4) == 0 && cloaked != 0) continue; // apps de la Tienda suspendidas
+            return ProcessName(ProcessId(h)) == "explorer" && Title(h) == "Program Manager" ? 0 : h;
+        }
+        return 0;
+    }
+
     private static string ProcessName(uint pid)
     {
         var p = Native.OpenProcess(0x1000, false, pid);

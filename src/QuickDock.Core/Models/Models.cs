@@ -106,5 +106,5 @@ public sealed record AutomationLogEntry(long Id, string Name, DateTime At, bool 
 
 public static class FavoriteKinds
 {
-    public const string Clip = "clip", Snippet = "snippet", Automation = "automation", Tool = "tool", Command = "command";
+    public const string Clip = "clip", Snippet = "snippet", Automation = "automation", Tool = "tool", Command = "command", Module = "module", Action = "action", Template = "template";
 }

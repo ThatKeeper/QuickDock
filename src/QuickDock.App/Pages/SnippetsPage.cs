@@ -53,7 +53,7 @@ public abstract class EditorPage<T> : Page where T : class
     {
         _switching = true;
         var v = new ListCollectionView(Load(Search.Text).ToList());
-        if (typeof(T) == typeof(Snippet)) v.GroupDescriptions!.Add(new PropertyGroupDescription("Category"));
+        if (typeof(T) == typeof(Snippet) || typeof(T) == typeof(Template)) v.GroupDescriptions!.Add(new PropertyGroupDescription("Category"));
         List.ItemsSource = v;
         _switching = false;
         if (Current is not null) Select(Current); else if (List.Items.Count > 0) { Select((T)List.Items[0]); Open((T)List.Items[0]); }
@@ -158,8 +158,14 @@ public sealed class SnippetsPage : EditorPage<Snippet>
         var fav = s.Id != 0 && Hub.Favorites.Is(FavoriteKinds.Snippet, s.Id.ToString());
         Button star = null!; star = Ui.Button(fav ? "\uE735" : "\uE734", () => { fav = Hub.Favorites.Toggle(FavoriteKinds.Snippet, s.Id.ToString()); star.Content = fav ? "\uE735" : "\uE734"; }, "IconButton", "Favorito");
         var del = Ui.Button("Eliminar", async () => { if (await ConfirmWindow.AskAsync($"¿Eliminar «{s.Name}»?", "No se puede deshacer.", "Eliminar")) { Hub.Snippets.Delete(s.Id); Current = null; Dirty = false; Editor.Child = null; Reload(); } });
+        var toTemplate = Ui.Button("Crear plantilla", () =>
+        {
+            Hub.Templates.Save(new() { Name = s.Name, Content = s.Literal ? s.Content.Replace("{", "{{").Replace("}", "}}") : s.Content, Description = s.Description, Category = Core.Models.Template.Categories.Contains(s.Category) ? s.Category : "Personal" });
+            Hub.Toast("Plantilla creada", "Ver", () => Hub.OpenTool("templates"));
+        }, null, "Copia este snippet a la biblioteca de plantillas");
+        toTemplate.Visibility = s.Id == 0 || s.Image is not null ? Visibility.Collapsed : Visibility.Visible;
         star.Visibility = del.Visibility = s.Id == 0 ? Visibility.Collapsed : Visibility.Visible;
-        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), del, star); DockPanel.SetDock(actions, Dock.Right);
+        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), toTemplate, del, star); DockPanel.SetDock(actions, Dock.Right);
         var foot = new DockPanel { Margin = new(0, 14, 0, 0), LastChildFill = false, Children = { enabled, actions } }; DockPanel.SetDock(foot, Dock.Bottom);
         Editor.Child = new DockPanel { Children = { foot, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new(0, 0, 12, 0), Children = { two, trig, bar, content, img, literal, Ui.Text("Vista previa", "FieldLabel"), preview, Ui.Field("Descripción", desc) } } } } };
         Preview();
@@ -174,7 +180,7 @@ public static class Transfer
         var personal = Hub.Settings.Profile.Values.Any(v => v.Length > 0) && await ConfirmWindow.AskAsync("¿Incluir tus datos personales?", "Correo, teléfono, dirección y firma. Cancela para exportar sin ellos, por ejemplo si vas a compartir el archivo.", "Incluirlos");
         var d = new SaveFileDialog { FileName = $"quickdock-{DateTime.Now:yyyy-MM-dd}.json", Filter = "QuickDock|*.json" };
         if (d.ShowDialog() != true) return;
-        try { File.WriteAllText(d.FileName, ImportExport.Export(Hub.Snippets, Hub.Automations, Hub.Settings, personal)); Hub.Toast("Exportado"); }
+        try { File.WriteAllText(d.FileName, ImportExport.Export(Hub.Snippets, Hub.Automations, Hub.Settings, personal, Hub.Templates)); Hub.Toast("Exportado"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Hub.Toast("No se pudo escribir: " + e.Message); }
     }
     public static async Task ImportAsync()
@@ -183,9 +189,9 @@ public static class Transfer
         if (d.ShowDialog() != true) return;
         try
         {
-            var r = ImportExport.Import(File.ReadAllText(d.FileName), Hub.Snippets, Hub.Automations);
+            var r = ImportExport.Import(File.ReadAllText(d.FileName), Hub.Snippets, Hub.Automations, Hub.Templates);
             if (r.Settings is not null && await ConfirmWindow.AskAsync("¿Aplicar también la configuración?", "El archivo incluye ajustes, atajos y apariencia. Sustituirán a los actuales.", "Aplicar")) Hub.ReplaceSettings(r.Settings);
-            Hub.Toast($"{r.Snippets} snippets y {r.Automations} automatizaciones importados" + (r.Skipped > 0 ? $"; {r.Skipped} ya existían" : "") + (r.Automations > 0 ? ". Las automatizaciones llegan desactivadas." : ""));
+            Hub.Toast($"{r.Snippets} snippets, {r.Templates} plantillas y {r.Automations} automatizaciones importados" + (r.Skipped > 0 ? $"; {r.Skipped} ya existían" : "") + (r.Automations > 0 ? ". Las automatizaciones llegan desactivadas." : ""));
         }
         catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) { Hub.Toast(e.Message); }
     }

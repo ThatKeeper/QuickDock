@@ -29,6 +29,12 @@ public interface ILauncherProvider
     IEnumerable<LauncherItem> Query(string query, CancellationToken ct);
 }
 
+/// <summary>Órdenes que empiezan por «>»: solo responden los proveedores que las entienden.</summary>
+public interface ICommandLine
+{
+    IEnumerable<LauncherItem> Command(string line, CancellationToken ct);
+}
+
 public static class Fuzzy
 {
     /// <returns>0 si no coincide; hasta 100 si es idéntico.</returns>
@@ -71,6 +77,7 @@ public sealed class LauncherEngine(IReadOnlyList<ILauncherProvider> providers)
 
     public List<LauncherItem> Search(string query, int max = 40, CancellationToken ct = default)
     {
+        var line = query.TrimStart(); if (line.StartsWith('>')) return Commands(line[1..].Trim(), max, ct);
         var usage = Usage();
         var fav = Favorites();
         var items = new Dictionary<string, LauncherItem>();
@@ -89,6 +96,13 @@ public sealed class LauncherEngine(IReadOnlyList<ILauncherProvider> providers)
             }
         }
         return [.. items.Values.OrderByDescending(i => i.Score).ThenBy(i => i.Title.Length).ThenBy(i => i.Title).Take(max)];
+    }
+
+    private List<LauncherItem> Commands(string line, int max, CancellationToken ct)
+    {
+        var fav = Favorites(); var items = providers.OfType<ICommandLine>().SelectMany(p => p.Command(line, ct)).TakeWhile(_ => !ct.IsCancellationRequested).Where(i => i.Score > 0).ToList();
+        foreach (var i in items) if (i.Favorite = fav.Contains(i.Key)) i.Score += 12;
+        return [.. items.DistinctBy(i => i.Key).OrderByDescending(i => i.Score).Take(max)];
     }
 
     /// <summary>Hasta 20 puntos; el uso pierde peso a la mitad cada dos semanas.</summary>

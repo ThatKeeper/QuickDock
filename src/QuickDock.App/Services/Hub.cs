@@ -16,7 +16,7 @@ using QuickDock.Windows;
 namespace QuickDock.App.Services;
 
 /// <summary>Raíz de composición: crea los servicios, los conecta y coordina las ventanas.</summary>
-public sealed class Hub : IDisposable
+public sealed partial class Hub : IDisposable
 {
     public static Hub Current { get; private set; } = null!;
     public static string DataDir { get; } = Environment.GetEnvironmentVariable("QUICKDOCK_DATA_DIR") is { Length: > 0 } d ? d
@@ -72,15 +72,16 @@ public sealed class Hub : IDisposable
         Snippets = new(Db); Automations = new(Db); Favorites = new(Db); LauncherData = new(Db);
         Stats = new(Db) { Enabled = () => Settings.StatsEnabled };
         if (!Settings.FirstRunDone) Seed();
+        InitTools();
 
         Clipboard = new ClipboardService { Settings = () => Settings, ShouldCapture = ShouldCapture };
         Clipboard.Captured += OnCaptured;
         Inserter = new(Clipboard, _hook, () => Settings);
         Expansion = new(_hook, Inserter, Clipboard, () => Settings) { Ask = AskAsync, Notify = t => Toast(t) };
         Expansion.RunAutomation = (a, m, h) => RunAutomationAsync(a, h, m);
-        Expansion.Expanded += (s, saved) => { Snippets.RecordUse(s.Id); Stats.Record(Metrics.Snippet, s.Trigger.Length > 0 ? s.Trigger : s.Name, saved); };
+        Expansion.Expanded += (s, saved) => { if (s.Id < 0) Templates.RecordUse(-s.Id); else Snippets.RecordUse(s.Id); Stats.Record(Metrics.Snippet, s.Trigger.Length > 0 ? s.Trigger : s.Name, saved); };
         AutomationEngine = new(new AutomationHost(this));
-        Launcher = new([new CommandProvider(this), new CalcProvider(this), new SnippetProvider(this), new AutomationProvider(this), new ToolProvider(this),
+        Launcher = new([new CommandProvider(this), new CalcProvider(this), new SnippetProvider(this), new AutomationProvider(this), new ToolboxProvider(this), new ToolProvider(this),
             new LinkProvider(this), new AppProvider(this), new ClipProvider(this), new FileProvider(this), new WebProvider(this)])
         {
             Usage = LauncherData.Usage,
@@ -105,11 +106,12 @@ public sealed class Hub : IDisposable
         _tray.Clicked += () => ShowClipboard();
         _tray.MenuRequested += ShowTrayMenu;
         _tray.BalloonClicked += () => _balloonAction?.Invoke();
-        Snippets.Changed += Reconfigure; Automations.Changed += Reconfigure;
+        Snippets.Changed += Reconfigure; Automations.Changed += Reconfigure; Templates.Changed += Reconfigure;
         Reconfigure();
         _saveSoon.Tick += (_, _) => { _saveSoon.Stop(); _store.Save(Settings); };
         _cleanup.Tick += (_, _) => Cleanup();
         _cleanup.Start();
+        StartTools();
         _fileTtl.Tick += (_, _) => { _fileTtl.Stop(); Files.Clear(); };
         SystemEvents.PowerModeChanged += OnPower; SystemEvents.SessionSwitch += OnSession; SystemEvents.UserPreferenceChanged += OnPreference;
 
@@ -152,7 +154,7 @@ public sealed class Hub : IDisposable
     {
         if (!_ui.CheckAccess()) { _ui.BeginInvoke(Reconfigure); return; }
         var sn = Snippets.All(); var au = Automations.All();
-        Expansion.Configure(Paused ? [] : sn, Paused ? [] : au);
+        Expansion.Configure(Paused ? [] : [.. sn, .. Templates.All().Where(t => t.Trigger.Length > 0).Select(t => t.AsSnippet())], Paused ? [] : au);
         _hotkeys.Clear(); HotkeyStates.Clear();
         Bind("clipboard", ShowClipboard);
         if (Bind("launcher", () => ShowPalette(PaletteMode.Launcher)) != HotkeyState.Active) Bind("launcherAlt", () => ShowPalette(PaletteMode.Launcher));
@@ -161,6 +163,7 @@ public sealed class Hub : IDisposable
         Bind("newSnippet", () => _ = NewSnippetFromSelectionAsync());
         Bind("pasteQueue", () => _ = PasteNextInQueueAsync());
         Bind("undo", () => _ = Expansion.UndoAsync());
+        BindTools();
         foreach (var s in sn.Where(s => s.Enabled && s.Hotkey.Length > 0))
             HotkeyStates["snippet:" + s.Id] = _hotkeys.Register(s.Hotkey, () => { CaptureTarget(); _ = RunSnippetAsync(s); });
         foreach (var a in au.Where(a => a.Enabled && a.Hotkey.Length > 0))
@@ -395,7 +398,7 @@ public sealed class Hub : IDisposable
         if (!_ui.CheckAccess()) { _ui.BeginInvoke(() => Toast(text, action, onAction)); return; }
         (_toast ??= new ToastWindow()).Show(text, action, onAction);
     }
-    private void Balloon(string title, string text, Action? click) { _balloonAction = click; _tray.Balloon(title, text); }
+    public void Balloon(string title, string text, Action? click) { _balloonAction = click; _tray.Balloon(title, text); }
 
     private void ShowTrayMenu()
     {
@@ -403,6 +406,7 @@ public sealed class Hub : IDisposable
         m.Items.Add(Controls.Ui.Item("Abrir QuickDock", () => OpenMain()));
         m.Items.Add(Controls.Ui.Item("Portapapeles", ShowClipboard, Settings.Hotkeys["clipboard"]));
         m.Items.Add(Controls.Ui.Item("Lanzador", () => ShowPalette(PaletteMode.Launcher), LauncherKeys));
+        AddToolItems(m);
         m.Items.Add(new Separator());
         m.Items.Add(Controls.Ui.Item(Paused ? "Reanudar" : "Pausar", () => SetPaused(!Paused)));
         m.Items.Add(Controls.Ui.Item("Configuración", () => OpenMain("Configuración")));
@@ -414,7 +418,7 @@ public sealed class Hub : IDisposable
 
     // ── Sistema ───────────────────────────────────────────────────────────
 
-    private void OnPower(object s, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Resume) { _hook.Reinstall(); _ui.BeginInvoke(Cleanup); } }
+    private void OnPower(object s, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Suspend) _ui.Invoke(() => Focus.OnSleep()); if (e.Mode == PowerModes.Resume) { _hook.Reinstall(); _ui.BeginInvoke(() => { Cleanup(); Alerts.Check(); }); } }
     private void OnSession(object s, SessionSwitchEventArgs e) { if (e.Reason == SessionSwitchReason.SessionUnlock) _hook.Reinstall(); }
     private void OnPreference(object s, UserPreferenceChangedEventArgs e) { if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Accessibility) _ui.BeginInvoke(() => { ThemeManager.Apply(Settings); _tray.RefreshIcon(); }); }
     private static byte[] TrayImage()
@@ -437,7 +441,7 @@ public sealed class Hub : IDisposable
     public void Dispose()
     {
         SystemEvents.PowerModeChanged -= OnPower; SystemEvents.SessionSwitch -= OnSession; SystemEvents.UserPreferenceChanged -= OnPreference;
-        _store.Save(Settings);
+        _store.Save(Settings); DisposeTools();
         _hotkeys.Dispose(); _hook.Dispose(); Clipboard.Dispose(); _tray.Dispose(); Db.Dispose();
     }
 }

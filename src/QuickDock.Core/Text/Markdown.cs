@@ -1,81 +1,27 @@
-using System.Text;
 using System.Text.RegularExpressions;
+using Markdig;
 
 namespace QuickDock.Core.Text;
 
-/// <summary>Subconjunto habitual de Markdown. No admite tablas ni listas anidadas.</summary>
+/// <summary>CommonMark con tablas, tareas y tachado. El HTML incrustado sale como texto: un documento ajeno no puede traer scripts.</summary>
 public static partial class Markdown
 {
-    public static string ToHtml(string md)
-    {
-        var sb = new StringBuilder();
-        var para = new List<string>();
-        string? list = null;
-        var quote = false;
-        void Flush()
-        {
-            if (para.Count > 0) { sb.Append("<p>").Append(Inline(string.Join('\n', para))).Append("</p>\n"); para.Clear(); }
-        }
-        void CloseList() { if (list is not null) { sb.Append($"</{list}>\n"); list = null; } }
-        void CloseQuote() { if (quote) { Flush(); sb.Append("</blockquote>\n"); quote = false; } }
-        var lines = md.ReplaceLineEndings("\n").Split('\n');
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var line = lines[i];
-            if (line.StartsWith("```"))
-            {
-                Flush(); CloseList(); CloseQuote();
-                var code = new List<string>();
-                while (++i < lines.Length && !lines[i].StartsWith("```")) code.Add(lines[i]);
-                sb.Append("<pre><code>").Append(Escape(string.Join('\n', code))).Append("</code></pre>\n");
-                continue;
-            }
-            if (line.StartsWith('>'))
-            {
-                if (!quote) { Flush(); CloseList(); sb.Append("<blockquote>\n"); quote = true; }
-                para.Add(line[1..].TrimStart());
-                continue;
-            }
-            CloseQuote();
-            if (string.IsNullOrWhiteSpace(line)) { Flush(); CloseList(); continue; }
-            if (HeadRx().Match(line) is { Success: true } h)
-            {
-                Flush(); CloseList();
-                var n = h.Groups[1].Length;
-                sb.Append($"<h{n}>").Append(Inline(h.Groups[2].Value)).Append($"</h{n}>\n");
-                continue;
-            }
-            if (RuleRx().IsMatch(line)) { Flush(); CloseList(); sb.Append("<hr>\n"); continue; }
-            if (ItemRx().Match(line) is { Success: true } it)
-            {
-                Flush();
-                var tag = char.IsDigit(it.Groups[1].Value[0]) ? "ol" : "ul";
-                if (list != tag) { CloseList(); sb.Append($"<{tag}>\n"); list = tag; }
-                sb.Append("<li>").Append(Inline(it.Groups[2].Value)).Append("</li>\n");
-                continue;
-            }
-            CloseList();
-            para.Add(line);
-        }
-        Flush(); CloseList(); CloseQuote();
-        return sb.ToString().TrimEnd();
-    }
+    public static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UsePipeTables().UseTaskLists().UseEmphasisExtras(Markdig.Extensions.EmphasisExtras.EmphasisExtraOptions.Strikethrough).UseAutoLinks().UsePreciseSourceLocation().DisableHtml().Build();
+
+    public static string ToHtml(string md) => Markdig.Markdown.ToHtml(md, Pipeline).TrimEnd();
+
+    /// <summary>Página completa, con estilos propios y sin nada externo.</summary>
+    public static string ToPage(string md, string title) => $$$"""
+        <!doctype html>
+        <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{{Escape(title)}}}</title>
+        <style>body{font:16px/1.65 'Segoe UI',system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1.25rem;color:#1b1838;background:#fff}h1,h2,h3{line-height:1.25;margin:2em 0 .6em}h1{margin-top:0}a{color:#6d35e8}code{font:.9em 'Cascadia Mono',Consolas,monospace;background:#f1edfb;padding:.1em .35em;border-radius:4px}pre{background:#f1edfb;padding:1em;border-radius:8px;overflow:auto}pre code{padding:0;background:none}blockquote{margin:1em 0;padding-left:1em;color:#5c567f;border-left:3px solid #d8d1ee}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d8d1ee;padding:.45em .7em;text-align:left}img{max-width:100%}hr{border:0;border-top:1px solid #d8d1ee;margin:2em 0}@media(prefers-color-scheme:dark){body{color:#f1eefa;background:#0d0d1c}a{color:#a67cff}code,pre{background:#1c1a38}blockquote{color:#a7a2c6;border-color:#312d57}th,td,hr{border-color:#312d57}}</style></head>
+        <body>
+        {{{ToHtml(md)}}}
+        </body></html>
+        """;
 
     /// <summary>Solo lo imprescindible: WebUtility convierte también las tildes en entidades.</summary>
     public static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
-
-    private static string Inline(string s)
-    {
-        var codes = new List<string>();
-        s = CodeRx().Replace(s, m => { codes.Add($"<code>{Escape(m.Groups[1].Value)}</code>"); return $"\u0001{codes.Count - 1}\u0001"; });
-        s = Escape(s);
-        s = ImageRx().Replace(s, "<img src=\"$2\" alt=\"$1\">");
-        s = LinkRx().Replace(s, "<a href=\"$2\">$1</a>");
-        s = BoldRx().Replace(s, "<strong>$2</strong>");
-        s = ItalicRx().Replace(s, "<em>$2</em>");
-        s = StrikeRx().Replace(s, "<del>$1</del>");
-        return SlotRx().Replace(s, m => codes[int.Parse(m.Groups[1].Value)]);
-    }
 
     public static string ToPlain(string md)
     {
@@ -92,14 +38,10 @@ public static partial class Markdown
         return CodeRx().Replace(s, "$1");
     }
 
-    [GeneratedRegex(@"^(#{1,6})\s+(.+?)\s*#*$")] private static partial Regex HeadRx();
-    [GeneratedRegex(@"^\s*([-*_])(\s*\1){2,}\s*$")] private static partial Regex RuleRx();
-    [GeneratedRegex(@"^\s*([-*+]|\d+[.)])\s+(.*)$")] private static partial Regex ItemRx();
     [GeneratedRegex(@"`([^`\n]+)`")] private static partial Regex CodeRx();
     [GeneratedRegex(@"!\[([^\]]*)\]\(([^)\s]+)\)")] private static partial Regex ImageRx();
     [GeneratedRegex(@"\[([^\]]+)\]\(([^)\s]+)\)")] private static partial Regex LinkRx();
     [GeneratedRegex(@"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")] private static partial Regex BoldRx();
     [GeneratedRegex(@"(?<![\w*])([*_])(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?![\w*])")] private static partial Regex ItalicRx();
     [GeneratedRegex(@"~~(.+?)~~")] private static partial Regex StrikeRx();
-    [GeneratedRegex("\u0001(\\d+)\u0001")] private static partial Regex SlotRx();
 }

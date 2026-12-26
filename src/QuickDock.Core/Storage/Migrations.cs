@@ -42,6 +42,23 @@ public static class Migrations
             count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY(clip_id, app));
         CREATE INDEX ix_pastes_app ON clip_pastes(app);
         """,
+        // 3: documentos, plantillas, recordatorios, concentración e historial de herramientas
+        """
+        CREATE TABLE documents(id INTEGER PRIMARY KEY, title TEXT NOT NULL DEFAULT '', content TEXT NOT NULL DEFAULT '', path TEXT NOT NULL DEFAULT '',
+            caret INTEGER NOT NULL DEFAULT 0, is_open INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, opened_at INTEGER NOT NULL);
+        CREATE TABLE templates(id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT 'Personal', tags TEXT NOT NULL DEFAULT '',
+            content TEXT NOT NULL DEFAULT '', trigger TEXT NOT NULL DEFAULT '', options TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+            use_count INTEGER NOT NULL DEFAULT 0, last_used INTEGER);
+        CREATE TABLE reminders(id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT '', priority INTEGER NOT NULL DEFAULT 1,
+            start_at INTEGER NOT NULL, due_at INTEGER NOT NULL, repeat TEXT NOT NULL DEFAULT '{}', sound INTEGER NOT NULL DEFAULT 1, notify INTEGER NOT NULL DEFAULT 1,
+            snoozed_until INTEGER, notified INTEGER NOT NULL DEFAULT 0, done_at INTEGER, created_at INTEGER NOT NULL);
+        CREATE INDEX ix_reminders_due ON reminders(done_at, due_at);
+        CREATE TABLE focus_log(id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, started_at INTEGER NOT NULL, seconds INTEGER NOT NULL, completed INTEGER NOT NULL);
+        CREATE INDEX ix_focus_started ON focus_log(started_at);
+        CREATE TABLE tool_history(id INTEGER PRIMARY KEY, tool TEXT NOT NULL, input TEXT NOT NULL, output TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, favorite INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX ix_history_tool ON tool_history(tool, at DESC);
+        CREATE TABLE tool_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        """,
     ];
 
     public static void Apply(Database db)

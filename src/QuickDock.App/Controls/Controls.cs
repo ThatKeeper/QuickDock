@@ -241,6 +241,29 @@ public static class Ui
     public static StackPanel Stack(params UIElement[] c) { var s = new StackPanel(); foreach (var x in c) s.Children.Add(x); return s; }
     public static Border Rule(double top = 0, double bottom = 0) => new Border { Height = 1, Margin = new(0, top, 0, bottom) }.Res(Border.BackgroundProperty, "Line");
     public static MenuItem Item(string text, Action click, string keys = "") { var m = new MenuItem { Header = text, InputGestureText = keys }; m.Click += (_, _) => click(); return m; }
+    public static CheckBox Check(string text, bool on, Action<bool> set, string? tip = null) { var c = new CheckBox { Content = text, IsChecked = on, ToolTip = tip, Margin = new(0, 5, 0, 5) }; AutomationProperties.SetName(c, text); c.Click += (_, _) => set(c.IsChecked == true); return c; }
+    public static ComboBox Combo(IEnumerable<string> items, int selected, Action<int> set, double width = double.NaN) { var c = new ComboBox { ItemsSource = items.ToList(), SelectedIndex = selected, Width = width }; c.SelectionChanged += (_, _) => { if (c.SelectedIndex >= 0) set(c.SelectedIndex); }; return c; }
+    private static int _group;
+    /// <summary>Opciones excluyentes en fila.</summary>
+    public static WrapPanel Chips(IEnumerable<string> items, int selected, Action<int> set)
+    {
+        var p = new WrapPanel(); var g = "Chips" + _group++; var i = 0;
+        foreach (var t in items) { var n = i++; var r = new RadioButton { Content = t, GroupName = g, IsChecked = n == selected }.Res(FrameworkElement.StyleProperty, "Chip"); r.Checked += (_, _) => set(n); p.Children.Add(r); }
+        return p;
+    }
+    /// <summary>Botón que despliega acciones. Se construyen al abrir, así reflejan el estado del momento.</summary>
+    public static Button Menu(string text, Func<IEnumerable<Control>> items, string? style = null, string? tip = null)
+    {
+        Button b = null!; b = Button(text, () => { var m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MaxHeight = 460 }; foreach (var i in items()) m.Items.Add(i); m.IsOpen = true; }, style, tip);
+        if (style != "IconButton") { var a = Icon("\uE70D", 9); a.Margin = new(7, 2, 0, 0); var t = Text(text); b.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { t, a } }; }
+        return b;
+    }
+    public static Border Card(UIElement child, double pad = 14) => new Border { Child = child, Padding = new(pad) }.Res(Border.BackgroundProperty, "Surface").Res(Border.CornerRadiusProperty, "Radius");
+    public static T At<T>(this T e, int col = 0, int row = 0, int cols = 1, int rows = 1) where T : UIElement { Grid.SetColumn(e, col); Grid.SetRow(e, row); Grid.SetColumnSpan(e, cols); Grid.SetRowSpan(e, rows); return e; }
+    public static T Dock<T>(this T e, Dock d) where T : UIElement { DockPanel.SetDock(e, d); return e; }
+    public static T Gap<T>(this T e, double left = 0, double top = 0, double right = 0, double bottom = 0) where T : FrameworkElement { e.Margin = new(left, top, right, bottom); return e; }
+    /// <summary>Barra invisible para repartir el ancho entre dos columnas.</summary>
+    public static GridSplitter Splitter() { var s = new GridSplitter { Width = 14, HorizontalAlignment = HorizontalAlignment.Center, Background = Brushes.Transparent, Focusable = false, Cursor = Cursors.SizeWE, ShowsPreview = false }; AutomationProperties.SetName(s, "Repartir el espacio"); return s; }
     /// <summary>Etiqueta visible enlazada al control para los lectores de pantalla.</summary>
     public static StackPanel Field(string label, FrameworkElement input, string? hint = null)
     {

@@ -105,9 +105,10 @@
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="RadioButton" x:Key="Nav">
+    <Setter Property="MinHeight" Value="36"/>
     <Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-      <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}" Height="36" Margin="0,1">
+      <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource RadiusSmall}" Height="{TemplateBinding MinHeight}" Margin="0,1">
         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
           <TextBlock x:Name="i" Style="{StaticResource Icon}" Text="{TemplateBinding Tag}" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5" c:Motion.Scale="1"/>
           <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/></Grid></Border>
@@ -178,17 +179,19 @@
         <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="16" Height="16" Fill="{DynamicResource Accent}" Stroke="{DynamicResource Bg}" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
   </Style>
 
+  <Style TargetType="ProgressBar"><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="Background" Value="{DynamicResource Raised}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Height" Value="4"/></Style>
+
   <Style TargetType="ToolTip"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
     <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="8,5" TextElement.Foreground="{DynamicResource Text}" TextElement.FontSize="12" MaxWidth="360"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="ContextMenu"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FontFamily" Value="{StaticResource Ui}"/><Setter Property="FontSize" Value="13"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
-    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" c:Motion.Drop="True" Padding="4" MinWidth="220"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" c:Motion.Drop="True" Padding="4" MinWidth="220"><ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="False" Focusable="False"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator"><Setter Property="Template"><Setter.Value><ControlTemplate><Border Height="1" Margin="6,4" Background="{DynamicResource Line}"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="MenuItem"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
     <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <ContentPresenter ContentSource="Header"/><TextBlock Grid.Column="1" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="24,0,0,0"/>
       <TextBlock x:Name="a" Grid.Column="1" Style="{StaticResource Icon}" FontSize="10" Text="&#xE76C;" Visibility="Collapsed" Margin="24,0,0,0"/>
       <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" HorizontalOffset="6">
-        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" Padding="4" MinWidth="160"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></Popup></Grid></Border>
+        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{DynamicResource RadiusSmall}" Padding="4" MinWidth="160" MaxHeight="460"><ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="False" Focusable="False"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer></Border></Popup></Grid></Border>
     <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
       <Trigger Property="HasItems" Value="True"><Setter TargetName="a" Property="Visibility" Value="Visible"/></Trigger>
       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>

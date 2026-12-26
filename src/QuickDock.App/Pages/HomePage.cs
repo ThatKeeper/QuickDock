@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using QuickDock.App.Controls;
 using QuickDock.App.Floating;
+using QuickDock.App.Services;
 using QuickDock.Core.Models;
 using QuickDock.Core.Storage;
 using QuickDock.Windows;
@@ -13,8 +14,8 @@ public sealed class HomePage : Page
     public HomePage()
     {
         // La vista vive mientras viva la ventana: se da de baja al descargarse
-        Loaded += (_, _) => { Hub.Clips.Changed += Later; Hub.SettingsChanged += Later; };
-        Unloaded += (_, _) => { Hub.Clips.Changed -= Later; Hub.SettingsChanged -= Later; };
+        Loaded += (_, _) => { Hub.Clips.Changed += Later; Hub.SettingsChanged += Later; Hub.Reminders.Changed += Later; };
+        Unloaded += (_, _) => { Hub.Clips.Changed -= Later; Hub.SettingsChanged -= Later; Hub.Reminders.Changed -= Later; };
     }
     private void Later() => Dispatcher.BeginInvoke(() => Enter(null));
 
@@ -37,7 +38,13 @@ public sealed class HomePage : Page
             left.Children.Add(Row(new ContentPresenter { Content = vm }, () => Hub.CopyClip(c.Id), "Copiar. " + vm.AccessibleName));
         }
 
-        right.Children.Add(Section("Snippets más usados", "Editar", () => Hub.OpenMain("Snippets")));
+        var due = Hub.Reminders.All().Where(r => r.DoneAt is null).Take(3).ToList();
+        if (due.Count > 0)
+        {
+            right.Children.Add(Section("Próximos recordatorios", "Ver todos", () => Hub.OpenTool("remind")));
+            foreach (var r in due) { var t = Ui.Text(ReminderService.Describe(r.Effective), "Muted"); if (r.Effective < DateTime.Now) t.SetResourceReference(TextBlock.ForegroundProperty, "Danger"); right.Children.Add(Row(Ui.Stack(Ui.Text(r.Title), t), () => Hub.OpenTool("remind", r.Id.ToString()), "Editar " + r.Title)); }
+        }
+        right.Children.Add(Section("Snippets más usados", "Editar", () => Hub.OpenMain("Snippets"), due.Count > 0 ? 24 : 0));
         var top = Hub.Snippets.All().Where(x => x.UseCount > 0).OrderByDescending(x => x.UseCount).Take(5).ToList();
         if (top.Count == 0) right.Children.Add(Ui.Text("Prueba a escribir fecha: en el Bloc de notas.", "Muted"));
         foreach (var x in top)
@@ -65,6 +72,8 @@ public sealed class HomePage : Page
         {
             var b = Ui.Button(text, act); b.Content = Ui.Row(Ui.Text(text), new KeyCaps(keys)); b.Margin = new(0, 0, 8, 8); quick.Children.Add(b);
         }
+        var fav = Hub.Favorites.All().Where(f => f.Kind == FavoriteKinds.Module).Select(f => f.Ref).ToHashSet();
+        foreach (var t in Tools.Toolbox.All.Where(t => fav.Contains(t.Id))) { var b = Ui.Button(t.Name, () => Hub.OpenTool(t.Id), "Quiet", t.Help); b.Content = Ui.Row(Ui.Icon(t.Glyph, 14), Ui.Text(t.Name)); b.Margin = new(0, 0, 8, 8); quick.Children.Add(b); }
         var g = new Grid { ColumnDefinitions = { new() { Width = new(3, GridUnitType.Star) }, new() { Width = new(2, GridUnitType.Star) } }, Children = { left, right } };
         Grid.SetColumn(right, 1);
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new(0, 0, 12, 0), Children = { Ui.Text("Inicio", "Title"), Ui.Text(line, "Muted", new(0, 4, 0, 0)), quick, g } } };

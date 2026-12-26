@@ -2,10 +2,10 @@
 
 # QuickDock
 
-Portapapeles con historial, expansión de texto, automatizaciones, herramientas de texto y lanzador para Windows 10 (1809 o posterior) y 11, de 64 bits. Se maneja con el teclado, funciona sin Internet y guarda todo en tu equipo.
+Portapapeles con historial, expansión de texto, automatizaciones, lanzador y doce herramientas para Windows 10 (1809 o posterior) y 11, de 64 bits. Se maneja con el teclado, funciona sin Internet y guarda todo en tu equipo.
 
 ## Instalar
-Ejecuta `artifacts\QuickDock-Setup-1.1.0.exe`. No pide permisos de administrador ni necesita .NET. El instalador no está firmado, así que SmartScreen puede avisar: «Más información» → «Ejecutar de todas formas».
+Ejecuta `artifacts\QuickDock-Setup-1.2.0.exe`. No pide permisos de administrador ni necesita .NET. El instalador no está firmado, así que SmartScreen puede avisar: «Más información» → «Ejecutar de todas formas».
 
 Para actualizar, ejecuta el instalador nuevo encima. Al desinstalar te pregunta si quieres borrar también tus datos.
 
@@ -14,6 +14,7 @@ Para actualizar, ejecuta el instalador nuevo encima. Al desinstalar te pregunta 
 2. Escribe `fecha:` en cualquier app.
 3. Escribe `mail:`. La primera vez te pide el correo y lo recuerda. También puedes rellenarlo en Configuración → Perfil.
 4. Abre el lanzador y escribe `25*4`, el nombre de una app o `google algo`.
+5. En el lanzador, `>` enseña las herramientas: `> calc sqrt(144)`, `> remind 30m Revisar correo`, `> json`.
 
 | Atajo | Hace |
 |---|---|
@@ -26,6 +27,11 @@ Para actualizar, ejecuta el instalador nuevo encima. Al desinstalar te pregunta 
 | `Ctrl+Alt+Z`, o Retroceso justo después | Deshacer la última expansión |
 
 En el panel del portapapeles: `Ctrl+Enter` pega sin formato, `Ctrl+Espacio` marca varios, `Supr` elimina, `Ctrl+K` muestra el resto de acciones. Todos los atajos globales se cambian en Configuración → Atajos.
+
+## Herramientas
+Markdown · Comparador · Plantillas · JSON · Color, con cuentagotas en toda la pantalla · Identificadores · Convertidor de archivos · Imágenes · Códigos QR · Enfoque · Calculadora · Recordatorios.
+
+Lo que copias en ellas entra en el historial de QuickDock. Ninguna modifica el archivo original. Detalle y límites en [`docs/HERRAMIENTAS.md`](docs/HERRAMIENTAS.md).
 
 ## Privacidad
 - QuickDock no se conecta a Internet.
@@ -43,9 +49,10 @@ Necesitas el SDK de .NET 10 y, para el instalador, Inno Setup 6.
 ```powershell
 dotnet build
 dotnet test tests\QuickDock.Tests
+dotnet test tests\QuickDock.Windows.Tests
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-`./e2e.sh` (Git Bash) prueba la app real con datos temporales. **Teclea de verdad y usa el portapapeles**: solo empieza si el equipo lleva 15 segundos inactivo y se detiene si mueves el ratón. `tests\QuickDock.Shots` genera capturas de todas las pantallas sin mostrarlas.
+`./e2e.sh` (Git Bash) prueba la app real con datos temporales. **Teclea de verdad y usa el portapapeles**: solo empieza si el equipo lleva 15 segundos inactivo y se detiene si mueves el ratón. `tests\QuickDock.Shots` genera capturas de todas las pantallas sin mostrarlas; con `--comprobar` prueba las herramientas dentro de la app.
 
-Documentación técnica en [`docs`](docs). Lo comprobado y lo que falta, en [`docs/ESTADO.md`](docs/ESTADO.md).
+Documentación técnica en [`docs`](docs) y licencias de terceros en [`docs/LICENCIAS.md`](docs/LICENCIAS.md). Lo comprobado y lo que falta, en [`docs/ESTADO.md`](docs/ESTADO.md).

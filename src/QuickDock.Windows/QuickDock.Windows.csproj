@@ -7,6 +7,8 @@
   <ItemGroup><Using Include="System.IO" /></ItemGroup>
   <ItemGroup><ProjectReference Include="..\QuickDock.Core\QuickDock.Core.csproj" /></ItemGroup>
   <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="FlashCap" Version="1.14.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 </Project>

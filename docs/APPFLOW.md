@@ -21,4 +21,10 @@ Tecla → búfer → coincide disparador, límite y app → ¿campo protegido? �
 Atajo → copiar selección (o usar el portapapeles) → elegir herramienta con vista previa → Enter sustituye, Ctrl+Enter copia.
 
 ## Ventana principal
-Inicio · Portapapeles · Snippets · Automatizaciones · Herramientas · Lanzador · Estadísticas · Configuración. `Ctrl+1…8` cambia de sección. Cerrar la ventana la deja en la bandeja.
+Inicio · Portapapeles · Snippets · Automatizaciones · Transformar texto · Lanzador · Estadísticas · Configuración. `Ctrl+1…8` cambia de sección. Debajo van las herramientas favoritas y las cuatro categorías, que se pliegan. Cerrar la ventana la deja en la bandeja.
+
+## Órdenes del lanzador
+`>` sola enseña las herramientas. `> orden` abre una o ejecuta una acción sin abrir ventana: `> calc`, `> remind`, `> uuid 5`, `> color #2D6BE4`, `> qr texto`, `> focus 40`. Enter copia y Ctrl+Enter pega en la app anterior.
+
+## Resultados
+Herramienta → Copiar → portapapeles de Windows e historial de QuickDock, con las reglas de siempre. Los tokens no entran en ningún historial.

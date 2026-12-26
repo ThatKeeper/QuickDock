@@ -59,7 +59,8 @@ static class P
             sn.Save(new() { Name = "bucle", Trigger = "loop:", Content = "x loop: loop: y" });
             sn.Save(new() { Name = "enter", Trigger = "ent", Content = "ENTRADO", Options = new() { Activation = Activation.Enter } });
             sn.Save(new() { Name = "larga", Trigger = "larga:", Content = new string('ñ', 150) });
-            new SettingsStore(db).Save(new() { FirstRunDone = true, Position = PanelPosition.Mouse, CloseOnFocusLoss = false });
+            new TemplateRepository(db).Save(new() { Name = "plantilla e2e", Trigger = "plan:", Content = "Desde plantilla" });
+            new SettingsStore(db).Save(new() { Hotkeys = new(AppSettings.DefaultHotkeys()) { ["action:json-format"] = "Ctrl+Alt+Shift+J" }, FirstRunDone = true, Position = PanelPosition.Mouse, CloseOnFocusLoss = false });
         }
         var before = Clip.Snapshot();
         var psi = new ProcessStartInfo(exe, "--background") { UseShellExecute = false }; psi.Environment["QUICKDOCK_DATA_DIR"] = dir;
@@ -137,6 +138,11 @@ static class P
         await T("lanzador: Esc", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(800); await Key(0x1B); await Task.Delay(300); return WindowInfo.Foreground == _hwnd ? null : "no devolvió el foco"; });
         await T("aviso breve", async () => { var path = Heights("Aviso de QuickDock", 1500); await Copy("Tr0ub4dor&3xyz"); var p = await path; Console.WriteLine($"      aviso, altura: {string.Join(" ", p)}"); return p.Count > 0 ? null : "no apareció"; });
         await T("lanzador: cálculo", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(200); await Type("25*4"); await Task.Delay(400); await Key(0x0D); await Task.Delay(400); return Clip.GetText() == "100" ? null : "copió " + Clip.GetText(); });
+
+        await T("plantilla con disparador", async () => { await Type("plan:"); return await Is("Desde plantilla"); });
+        await T("lanzador: > calc", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(200); await Type("> calc sqrt(144)"); await Task.Delay(400); await Key(0x0D); await Task.Delay(400); return Clip.GetText() == "12" ? null : "copió " + Clip.GetText(); });
+        await T("lanzador: > remind", async () => { await Chord(0x20, 0x11, 0x12); if (!await Until(OwnedByQd)) return "no apareció"; await Task.Delay(200); await Type("> remind 30m Revisar correo"); await Task.Delay(400); await Key(0x0D); await Task.Delay(400); return Scalar(dir, "SELECT COUNT(*) FROM reminders WHERE title='Revisar correo'") == 1 ? null : "no se guardó"; });
+        await T("atajo global: formatear JSON copiado", async () => { await Copy("{\"a\":1}"); await Chord('J', 0x11, 0x12, 0x10); await Task.Delay(500); return Clip.GetText()?.ReplaceLineEndings("\n") == "{\n  \"a\": 1\n}" ? null : "quedó " + Clip.GetText(); });
 
         await T("estrés: 60 expansiones seguidas", async () =>
         {
