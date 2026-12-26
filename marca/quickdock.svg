@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="QuickDock"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1E1D42"/><stop offset="1" stop-color="#090A18"/></linearGradient>
+<linearGradient id="q" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F6F3FC"/><stop offset="1" stop-color="#CFC6EA"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#AE85FF"/><stop offset="1" stop-color="#8450FA"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4A4684"/><stop offset=".6" stop-color="#4A4684" stop-opacity=".25"/></linearGradient>
+</defs><rect width="256" height="256" rx="58" fill="url(#bg)"/><rect x="1.5" y="1.5" width="253" height="253" rx="56.5" fill="none" stroke="url(#e)" stroke-width="3"/><path fill="url(#q)" d="M154.93 200H99A47 47 0 0 1 52 153V102A47 47 0 0 1 99 55H156A47 47 0 0 1 203 102V153A47 47 0 0 1 202.05 162.403L176 140V102A20 20 0 0 0 156 82H99A20 20 0 0 0 79 102V153A20 20 0 0 0 99 173H134Z"/><path fill="url(#t)" d="M120 132 L145.5 137.9 Q151 139.2 155.2 143 L216.5 198.2 Q218.6 200.6 215.4 200.6 H179.5 Q177.8 200.6 176.7 199.3 Z"/></svg>

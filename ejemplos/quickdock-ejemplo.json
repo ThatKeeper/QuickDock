@@ -1,0 +1,778 @@
+{
+  "format": "quickdock",
+  "version": 1,
+  "snippets": [
+    {
+      "id": 20,
+      "name": "Consulta SQL",
+      "trigger": "sql:",
+      "content": "SELECT {columnas=*}\nFROM {tabla}\nWHERE {condicion=1 = 1};",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 15,
+      "name": "Función JavaScript",
+      "trigger": "fn:",
+      "content": "function {nombre}({parametros?}) {{\n  {cursor}\n}}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 16,
+      "name": "Función Python",
+      "trigger": "def:",
+      "content": "def {nombre}({parametros?}):\n    \"\"\"{descripcion?}\"\"\"\n    {cursor}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 19,
+      "name": "Propiedad C#",
+      "trigger": "prop:",
+      "content": "public {tipo=string|int|bool|DateTime} {nombre} {{ get; set; }}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 21,
+      "name": "Página HTML",
+      "trigger": "html:",
+      "content": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{titulo}</title>\n</head>\n<body>\n  {cursor}\n</body>\n</html>",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 17,
+      "name": "Registro en consola",
+      "trigger": "log:",
+      "content": "console.log({cursor});",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 22,
+      "name": "Tarea pendiente",
+      "trigger": "todo:",
+      "content": "// TODO({username}, {date:YYYY-MM-DD}): {cursor}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 18,
+      "name": "Try/catch C#",
+      "trigger": "try:",
+      "content": "try\n{{\n    {cursor}\n}}\ncatch (Exception ex)\n{{\n    throw;\n}}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 23,
+      "name": "UUID",
+      "trigger": "uuid:",
+      "content": "{uuid}",
+      "category": "Código",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 9,
+      "name": "Agradecimiento",
+      "trigger": "gracias:",
+      "content": "Muchas gracias por tu tiempo.",
+      "category": "Escritura",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 11,
+      "name": "Correo informativo",
+      "trigger": "correo:",
+      "content": "Hola {nombre},\n\nTe escribo para informarte sobre {asunto}.\n{detalle?}{cursor}\n\nQuedo atento a tu respuesta.\n\nSaludos,\n{firma}",
+      "category": "Escritura",
+      "description": "Abre un formulario con los campos.",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 14,
+      "name": "Lorem ipsum",
+      "trigger": "lorem:",
+      "content": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+      "category": "Escritura",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 10,
+      "name": "Saludo con portapapeles",
+      "trigger": "saludo:",
+      "content": "Buenos días, {clipboard}",
+      "category": "Escritura",
+      "description": "Usa lo último que copiaste, por ejemplo un nombre.",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 6,
+      "name": "Fecha de hoy",
+      "trigger": "fecha:",
+      "content": "{date}",
+      "category": "Fecha y hora",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 8,
+      "name": "Fecha larga",
+      "trigger": "hoy:",
+      "content": "{weekday}, {date:D [de] MMMM [de] YYYY}",
+      "category": "Fecha y hora",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 7,
+      "name": "Hora actual",
+      "trigger": "hora:",
+      "content": "{time}",
+      "category": "Fecha y hora",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 1,
+      "name": "Correo electrónico",
+      "trigger": "mail:",
+      "content": "{mi_correo}",
+      "category": "Personal",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 3,
+      "name": "Dirección",
+      "trigger": "dir:",
+      "content": "{mi_direccion}",
+      "category": "Personal",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 4,
+      "name": "Firma",
+      "trigger": "firma:",
+      "content": "{firma}",
+      "category": "Personal",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 5,
+      "name": "Perfil de GitHub",
+      "trigger": "github:",
+      "content": "{mi_github}",
+      "category": "Personal",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 2,
+      "name": "Teléfono",
+      "trigger": "tel:",
+      "content": "{mi_telefono}",
+      "category": "Personal",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 13,
+      "name": "Encogerse de hombros",
+      "trigger": "shrug:",
+      "content": "¯\\_(ツ)_/¯",
+      "category": "Símbolos",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    },
+    {
+      "id": 12,
+      "name": "Salto de línea",
+      "trigger": "br:",
+      "content": "{newline}",
+      "category": "Símbolos",
+      "description": "",
+      "hotkey": "",
+      "enabled": true,
+      "literal": false,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "image": null,
+      "useCount": 0,
+      "lastUsed": null
+    }
+  ],
+  "automations": [
+    {
+      "id": 3,
+      "name": "Buscar selección en la web",
+      "description": "Busca en Google el texto seleccionado.",
+      "trigger": "",
+      "hotkey": "",
+      "enabled": true,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "steps": [
+        {
+          "type": "copy_selection",
+          "params": {}
+        },
+        {
+          "type": "open_url",
+          "params": {
+            "url": "https://www.google.com/search?q={clipboard}"
+          }
+        }
+      ],
+      "runCount": 0,
+      "lastRun": null
+    },
+    {
+      "id": 2,
+      "name": "Guardar selección en favoritos",
+      "description": "Copia el texto seleccionado y lo guarda como favorito.",
+      "trigger": "",
+      "hotkey": "",
+      "enabled": true,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "steps": [
+        {
+          "type": "copy_selection",
+          "params": {}
+        },
+        {
+          "type": "save_favorite",
+          "params": {}
+        },
+        {
+          "type": "notify",
+          "params": {
+            "text": "Guardado en favoritos"
+          }
+        }
+      ],
+      "runCount": 0,
+      "lastRun": null
+    },
+    {
+      "id": 1,
+      "name": "Nota de reunión",
+      "description": "Inserta la fecha y una plantilla, y deja el cursor en los asistentes.",
+      "trigger": "reunion:",
+      "hotkey": "",
+      "enabled": true,
+      "options": {
+        "activation": "Immediate",
+        "caseSensitive": false,
+        "wholeWord": true,
+        "keepDelimiter": false,
+        "delayMs": 0,
+        "method": "Auto",
+        "onlyApps": [],
+        "exceptApps": []
+      },
+      "steps": [
+        {
+          "type": "insert_text",
+          "params": {
+            "text": "Reunión · {weekday} {date} {time}\n"
+          }
+        },
+        {
+          "type": "insert_text",
+          "params": {
+            "text": "Asistentes: {cursor}\nTemas:\n- \nAcuerdos:\n- \nPróximos pasos:\n- "
+          }
+        }
+      ],
+      "runCount": 0,
+      "lastRun": null
+    }
+  ],
+  "settings": {
+    "clipboardEnabled": true,
+    "expansionEnabled": true,
+    "statsEnabled": true,
+    "fileSearchEnabled": true,
+    "developerMode": false,
+    "maxClips": 1000,
+    "maxDays": 60,
+    "maxImageMb": 15,
+    "captureImages": true,
+    "captureRich": true,
+    "captureFiles": true,
+    "groupSimilar": true,
+    "contextSuggestions": true,
+    "restoreClipboard": true,
+    "joinSeparator": "\\n",
+    "sensitive": "Skip",
+    "sensitiveMinutes": 10,
+    "excludedApps": [
+      "KeePass",
+      "KeePassXC",
+      "1Password",
+      "Bitwarden",
+      "LastPass",
+      "Dashlane",
+      "NordPass",
+      "Enpass",
+      "ProtonPass",
+      "RoboForm"
+    ],
+    "excludedTitles": [
+      "contraseña",
+      "password",
+      "InPrivate",
+      "Incógnito",
+      "Incognito"
+    ],
+    "backspaceUndo": true,
+    "typeLimit": 60,
+    "expansionExcludedApps": [
+      "KeePass",
+      "KeePassXC",
+      "1Password",
+      "Bitwarden"
+    ],
+    "profile": {},
+    "hotkeys": {
+      "clipboard": "Ctrl+Shift+V",
+      "launcher": "Alt+Space",
+      "launcherAlt": "Ctrl+Alt+Space",
+      "insert": "Ctrl+Alt+I",
+      "tools": "Ctrl+Alt+T",
+      "newSnippet": "Ctrl+Alt+N",
+      "pasteQueue": "Ctrl+Alt+V",
+      "undo": "Ctrl+Alt+Z"
+    },
+    "searchEngines": [
+      {
+        "keyword": "google",
+        "name": "Google",
+        "url": "https://www.google.com/search?q={q}"
+      },
+      {
+        "keyword": "ddg",
+        "name": "DuckDuckGo",
+        "url": "https://duckduckgo.com/?q={q}"
+      },
+      {
+        "keyword": "yt",
+        "name": "YouTube",
+        "url": "https://www.youtube.com/results?search_query={q}"
+      },
+      {
+        "keyword": "wiki",
+        "name": "Wikipedia",
+        "url": "https://es.wikipedia.org/w/index.php?search={q}"
+      },
+      {
+        "keyword": "maps",
+        "name": "Google Maps",
+        "url": "https://www.google.com/maps/search/{q}"
+      }
+    ],
+    "quickLinks": [
+      {
+        "name": "github",
+        "target": "https://github.com"
+      },
+      {
+        "name": "gmail",
+        "target": "https://mail.google.com"
+      },
+      {
+        "name": "descargas",
+        "target": "%USERPROFILE%\\Downloads"
+      }
+    ],
+    "theme": "Dark",
+    "accent": "#FF8552",
+    "transparency": true,
+    "opacity": 82,
+    "radius": 8,
+    "corner": "Round",
+    "scale": 1,
+    "animations": "Full",
+    "position": "Caret",
+    "lastX": "NaN",
+    "lastY": "NaN",
+    "closeOnFocusLoss": true,
+    "closeToTray": true,
+    "startMinimized": true,
+    "firstRunDone": false,
+    "devSnippetsSeeded": false,
+    "typingCpm": 200,
+    "secondsPerPaste": 2
+  }
+}
