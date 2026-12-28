@@ -51,7 +51,7 @@ public sealed class TemplatesPage : EditorPage<Template>
     {
         var snips = Hub.Snippets.All().Where(s => s.Image is null).ToList(); var from = new MenuItem { Header = "Crear desde un snippet", IsEnabled = snips.Count > 0 }; foreach (var s in snips.Take(60)) from.Items.Add(Ui.Item(s.Name.Replace("_", "__"), () => _ = New(new() { Name = s.Name, Description = s.Description, Content = s.Literal ? s.Content.Replace("{", "{{").Replace("}", "}}") : s.Content }), s.Trigger)); yield return from;
         yield return Ui.Item("Crear con el texto copiado", () => { if (Hub.Clipboard.GetText() is { Length: > 0 } t) _ = New(new() { Content = t }); else Hub.Toast("El portapapeles no tiene texto"); }); yield return new Separator();
-        yield return Ui.Item("Importar…", async () => { if (await LeaveAsync()) { await Transfer.ImportAsync(); Reload(); } }); yield return Ui.Item("Exportar todas…", () => Export(Hub.Templates.All(), "plantillas")); if (_filter.SelectedIndex > 0) yield return Ui.Item("Exportar las de esta lista…", () => Export(Load(Search.Text).ToList(), "plantillas-" + (_filter.SelectedItem as string)!.ToLower()));
+        yield return Ui.Item("Importar…", async () => { if (await LeaveAsync()) { await Transfer.ImportAsync(); Enter(null); } }); yield return Ui.Item("Exportar todas…", () => Export(Hub.Templates.All(), "plantillas")); if (_filter.SelectedIndex > 0) yield return Ui.Item("Exportar las de esta lista…", () => Export(Load(Search.Text).ToList(), "plantillas-" + (_filter.SelectedItem as string)!.ToLower()));
     }
     private static void Export(List<Template> all, string name)
     {
@@ -90,7 +90,7 @@ public sealed class TemplatesPage : EditorPage<Template>
             Ui.Item("Eliminar", async () => { if (await ConfirmWindow.AskAsync($"¿Eliminar «{s.Name}»?", "No se puede deshacer.", "Eliminar")) { Hub.Templates.Delete(s.Id); Current = null; Dirty = false; Editor.Child = null; Reload(); } }) });
         var ins = Ui.Button("Insertar", () => Insert(s), null, "En la ventana que está detrás de QuickDock"); star.Visibility = more.Visibility = ins.Visibility = s.Id == 0 ? Visibility.Collapsed : Visibility.Visible;
         var info = Ui.Text(s.Id == 0 ? "" : $"Creada {ClipVm.Ago(s.CreatedAt)} · modificada {ClipVm.Ago(s.UpdatedAt)}{(s.UseCount > 0 ? $" · {(s.UseCount == 1 ? "1 uso" : s.UseCount + " usos")}" : "")}", "Muted"); info.VerticalAlignment = VerticalAlignment.Center;
-        var foot = new DockPanel { Margin = new(0, 14, 0, 0), Children = { Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary", "Ctrl+S"), ins, more, star).Dock(Dock.Right), info } }.Dock(Dock.Bottom);
+        var foot = new DockPanel { Margin = new(0, 14, 0, 0), Children = { Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary", "Ctrl+S"), DiscardButton(), ins, more, star).Dock(Dock.Right), info } }.Dock(Dock.Bottom);
         Editor.Child = new DockPanel { Children = { foot, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new(0, 0, 12, 0), Children = { Two(Ui.Field("Nombre", name), Ui.Field("Categoría", cat)), Two(Ui.Field("Descripción", desc), Ui.Field("Etiquetas", tags)), bar, content, fieldsLine, Ui.Text("Vista previa", "FieldLabel"), preview, trig } } } } };
         var dirty = Dirty; Touch(); Dirty = dirty;
     }

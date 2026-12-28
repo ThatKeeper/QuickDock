@@ -41,7 +41,7 @@ Lo que copias en ellas entra en el historial de QuickDock. Ninguna modifica el a
 - El historial normal se guarda **sin cifrar** en `%LOCALAPPDATA%\QuickDock`. Solo se cifra lo sensible, si eliges guardarlo.
 
 ## Configuración de ejemplo
-`ejemplos\quickdock-ejemplo.json` trae todos los snippets y automatizaciones iniciales y los de programación. Se carga en Configuración → Datos → Importar.
+`ejemplos\quickdock-ejemplo.json` trae todos los snippets y automatizaciones iniciales y los de programación. Se carga en Configuración → Datos → Importar. Si algo ya existe, eliges si omitirlo, reemplazarlo, combinarlo o conservar ambos.
 
 ## Compilar
 Necesitas el SDK de .NET 10 y, para el instalador, Inno Setup 6.

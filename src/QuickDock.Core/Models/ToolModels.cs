@@ -15,7 +15,7 @@ public sealed class Document
     public DateTime UpdatedAt { get; set; }
 }
 
-public sealed class Template
+public sealed class Template : IShareable
 {
     public static readonly IReadOnlyList<string> Categories = ["Correos electrónicos", "Respuestas frecuentes", "Trabajo", "Documentación", "Programación", "Formularios", "Personal"];
     public long Id { get; set; }
@@ -25,6 +25,7 @@ public sealed class Template
     public string Tags { get; set; } = "";
     public string Content { get; set; } = "";
     public string Trigger { get; set; } = "";
+    string IShareable.Hotkey { get => ""; set { } } // las plantillas solo tienen disparador
     public TriggerOptions Options { get; set; } = new();
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

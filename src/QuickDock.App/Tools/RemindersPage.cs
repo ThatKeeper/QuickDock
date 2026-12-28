@@ -28,7 +28,8 @@ public sealed class RemindersPage : ToolPage
     }
     private void Changed() => Dispatcher.BeginInvoke(Fill);
     public override void Enter(string? sub) { Fill(); if (sub?.StartsWith("new") == true) _ = Open(New(sub.Length > 4 ? sub[4..] : "")); else if (long.TryParse(sub, out var id) && Hub.Reminders.Get(id) is { } r) _ = Open(r); else Dispatcher.BeginInvoke(() => _quick.Focus()); }
-    public override async Task<bool> LeaveAsync() { if (!_dirty) return true; return await ConfirmWindow.AskAsync("Hay cambios sin guardar", "Guárdalos para seguir. Con Cancelar, vuelves al editor.", "Guardar y seguir") && Save(); }
+    public override async Task<bool> LeaveAsync() { if (!_dirty) return true; return await ConfirmWindow.LeaveAsync(Save, Discard); }
+    private void Discard() { _dirty = false; _edit.Visibility = Visibility.Collapsed; }
 
     private void Add(ParsedReminder p) { Hub.Alerts.Add(p); _quick.Clear(); if (_filter is 1 or 2 or 3) ((RadioButton)_tabs.Children[0]).IsChecked = true; }
     private void Guess()
@@ -80,7 +81,7 @@ public sealed class RemindersPage : ToolPage
         };
         static Grid Two(UIElement a, UIElement b) => new() { ColumnDefinitions = { new(), new() { Width = new(12) }, new() }, Children = { a, b.At(2) } };
         var form = new StackPanel { Margin = new(0, 0, 12, 0), Children = { Ui.Text(r.Id == 0 ? "Nuevo recordatorio" : "Editar recordatorio", "Heading"), Ui.Field("Título", title), Two(Ui.Field("Fecha", new DockPanel { Children = { cal.Dock(Dock.Right), date } }), Ui.Field("Hora", time)), when, Ui.Field("Repetir", kind), everyBox, days, Two(Ui.Field("Prioridad", prio), Ui.Field("Categoría", cat)), Ui.Field("Descripción", desc), notify.Gap(0, 12, 0, 4), sound } }; AutomationProperties.SetName(date, "Fecha");
-        _edit.Tag = r.Id; _edit.Child = new DockPanel { Children = { Ui.Row(Ui.Button("Guardar", () => Save(), "Primary", "Ctrl+S"), Ui.Button("Cancelar", () => { _dirty = false; _edit.Visibility = Visibility.Collapsed; })).Gap(0, 12).Dock(Dock.Bottom), new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } } };
+        _edit.Tag = r.Id; _edit.Child = new DockPanel { Children = { Ui.Row(Ui.Button("Guardar", () => Save(), "Primary", "Ctrl+S"), Ui.Button("Cancelar", Discard)).Gap(0, 12).Dock(Dock.Bottom), new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } } };
         Show(); _dirty = r.Id == 0 && r.Title.Length > 0; _edit.Visibility = Visibility.Visible; Motion.Cascade(form, x: 24, y: 0, spread: 0.3); _ = Dispatcher.BeginInvoke(() => { title.Focus(); title.CaretIndex = title.Text.Length; });
     }
 }

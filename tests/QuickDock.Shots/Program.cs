@@ -72,6 +72,8 @@ static class P
                 Off(w, () => Save(w, Path.Combine(o, "f-" + mode.ToString().ToLowerInvariant() + suffix + ".png")));
             }
             var f = new FormWindow("Correo informativo", TemplateEngine.Fields("{nombre} {asunto} {tono=cordial|formal} {detalle?} {firma}", new Dictionary<string, string>())); f.Prewarm(); Off(f, () => Save(f, Path.Combine(o, "f-formulario" + suffix + ".png")));
+            var again = new ExportPackage { Snippets = [.. hub.Snippets.All().Take(3)], Automations = [.. hub.Automations.All().Take(1)] }; again.Snippets.ForEach(s => s.Content += "\nmás"); again.Automations[0].Description += " más";
+            var im = new ImportWindow(ImportExport.Plan(System.Text.Json.JsonSerializer.Serialize(again, Json.Options), hub.Snippets, hub.Automations, hub.Templates)); im.Prewarm(); Off(im, () => Save(im, Path.Combine(o, "f-importar" + suffix + ".png")));
             var q = new QuickSnippetWindow("Texto elegido"); q.Prewarm(); Off(q, () => Save(q, Path.Combine(o, "f-snippet" + suffix + ".png")));
         }
         hub.Dispose();

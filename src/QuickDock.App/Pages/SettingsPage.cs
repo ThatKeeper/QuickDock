@@ -234,7 +234,7 @@ public sealed class SettingsPage : Page
     private void Data()
     {
         Row("Exportar", "Snippets, plantillas, automatizaciones y configuración en un archivo JSON. No incluye el historial.", Ui.Button("Exportar…", Transfer.Export));
-        Row("Importar", "Añade lo que falte. Nunca sobrescribe lo que ya tienes.", Ui.Button("Importar…", () => _ = Transfer.ImportAsync()));
+        Row("Importar", "Añade lo que falte. Si algo ya existe, eliges si omitirlo, reemplazarlo, combinarlo o conservar ambos.", Ui.Button("Importar…", () => _ = Transfer.ImportAsync()));
         Row("Carpeta de datos", Services.Hub.DataDir, Ui.Button("Abrir", () => Shell.Open(Services.Hub.DataDir)));
         Row("Restaurar configuración", "Vuelve a los ajustes iniciales. Conserva tus datos personales, snippets e historial.", Ui.Button("Restaurar…", async () => { if (await ConfirmWindow.AskAsync("¿Restaurar la configuración?", "Se pierden tus atajos, exclusiones y apariencia.", "Restaurar")) { Hub.ReplaceSettings(new AppSettings { DevSnippetsSeeded = S.DevSnippetsSeeded }); Show("Datos"); } }));
         _p.Children.Add(Ui.Text($"QuickDock {typeof(SettingsPage).Assembly.GetName().Version?.ToString(3)}", "Muted", new(0, 16, 0, 0)));

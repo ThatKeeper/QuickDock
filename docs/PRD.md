@@ -26,7 +26,8 @@ Velocidad, teclado primero, personalización, ligereza, diseño. Si chocan, gana
 | H2 | Archivos | Ninguna conversión modifica el original |
 | H3 | Avisos | Recordatorios y enfoque funcionan con la ventana cerrada |
 | S1 | Estadísticas locales | Día, semana y mes; la fórmula del tiempo ahorrado está a la vista |
-| X1 | Importar y exportar JSON | Ida y vuelta sin pérdidas; las automatizaciones importadas llegan desactivadas |
+| X1 | Importar y exportar JSON | Ida y vuelta sin pérdidas; lo que ya existe se omite, reemplaza, combina o conserva doble, a elección; las automatizaciones importadas o cambiadas quedan desactivadas |
+| X2 | Descartar cambios | Todo editor con «Guardar» permite volver a lo guardado o salir sin guardar |
 
 ## Requisitos no funcionales
 - Paneles visibles en menos de 100 ms tras el atajo.

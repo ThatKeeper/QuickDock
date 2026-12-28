@@ -66,21 +66,29 @@ public sealed class ToastWindow : FloatingWindow
 
 public sealed class ConfirmWindow : FloatingWindow
 {
-    private readonly TaskCompletionSource<bool> _tcs = new();
+    private enum Answer { Cancel, Yes, Other }
+    private readonly TaskCompletionSource<Answer> _tcs = new();
     protected override PanelPosition Where => PanelPosition.Center;
 
-    private ConfirmWindow(string title, string text, string yes) : base(title, 400, 0)
+    private ConfirmWindow(string title, string text, string yes, string? other = null) : base(title, 400, 0)
     {
-        var ok = Ui.Button(yes, () => Finish(true), "Primary"); var no = Ui.Button("Cancelar", () => Finish(false));
-        var row = Ui.Row(no, ok); row.HorizontalAlignment = HorizontalAlignment.Right; row.Margin = new(0, 18, 0, 0);
+        var ok = Ui.Button(yes, () => Finish(Answer.Yes), "Primary"); var no = Ui.Button("Cancelar", () => Finish(Answer.Cancel));
+        var row = other is null ? Ui.Row(no, ok) : Ui.Row(no, Ui.Button(other, () => Finish(Answer.Other)), ok); row.HorizontalAlignment = HorizontalAlignment.Right; row.Margin = new(0, 18, 0, 0);
         Body = new StackPanel { Margin = new(20), Children = { Ui.Text(title, "Heading"), Ui.Text(text, "Muted", new(0, 8, 0, 0)), row } };
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Finish(false); } };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { e.Handled = true; Finish(Answer.Cancel); } };
         Loaded += (_, _) => no.Focus(); // la opción segura es la predeterminada
-        Closed += (_, _) => _tcs.TrySetResult(false);
+        Closed += (_, _) => _tcs.TrySetResult(Answer.Cancel);
     }
-    private void Finish(bool v) { _tcs.TrySetResult(v); Close(); }
-    public override void Dismiss() => Finish(false);
-    public static Task<bool> AskAsync(string title, string text, string yes) { var w = new ConfirmWindow(title, text, yes); w.Present(); return w._tcs.Task; }
+    private void Finish(Answer v) { _tcs.TrySetResult(v); Close(); }
+    public override void Dismiss() => Finish(Answer.Cancel);
+    public static async Task<bool> AskAsync(string title, string text, string yes) { var w = new ConfirmWindow(title, text, yes); w.Present(); return await w._tcs.Task == Answer.Yes; }
+    /// <summary>Antes de salir de un editor con cambios.</summary>
+    /// <returns>true si se puede seguir: se guardó o se descartó.</returns>
+    public static async Task<bool> LeaveAsync(Func<bool> save, Action discard)
+    {
+        var w = new ConfirmWindow("Hay cambios sin guardar", "Puedes guardarlos o descartarlos para seguir. Con Cancelar, vuelves al editor.", "Guardar y seguir", "Descartar"); w.Present();
+        switch (await w._tcs.Task) { case Answer.Yes: return save(); case Answer.Other: discard(); return true; default: return false; }
+    }
 }
 
 /// <summary>Pide un texto corto: nombre de carpeta, etiquetas, nombre de secuencia.</summary>

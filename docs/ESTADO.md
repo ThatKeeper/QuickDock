@@ -5,9 +5,9 @@ Todo se probó en un solo equipo: Windows 11 Pro 26200, 4 núcleos, 6 GB de RAM,
 ## Comprobado
 | Qué | Cómo |
 |---|---|
-| Lógica: plantillas, disparadores, historial, migraciones, detección de secretos, cálculo, herramientas, conversiones, recordatorios, importación | 260 pruebas (`tests/QuickDock.Tests`) |
+| Lógica: plantillas, disparadores, historial, migraciones, detección de secretos, cálculo, herramientas, conversiones, recordatorios, importación | 275 pruebas (`tests/QuickDock.Tests`) |
 | Imágenes: formatos, GIF, ICO, giros, QR de ida y vuelta | 24 pruebas (`tests/QuickDock.Windows.Tests`) |
-| Las doce herramientas dentro de la app: órdenes `>`, guardado, lotes, avisos, enfoque, originales intactos | 33 comprobaciones (`QuickDock.Shots <carpeta> --comprobar`) |
+| Las doce herramientas dentro de la app: órdenes `>`, guardado, lotes, avisos, enfoque, originales intactos | 33 comprobaciones; las 2 añadidas después (descartar e importar) compilan pero no se han ejecutado (`QuickDock.Shots <carpeta> --comprobar`) |
 | Actualizar los datos de la 1.1.0 con el ejecutable publicado | Conserva los snippets y deja copia `quickdock.db.v2.bak` |
 | Expansión, deshacer, formularios, contraseñas, historial, lanzador, herramientas, apps que se bloquean | **Última ejecución: versión 1.1.0.** 29 pruebas con teclado real, más 60 expansiones seguidas (`e2e.sh`) |
 | Aspecto en oscuro y claro | Capturas de todas las secciones, herramientas y ventanas flotantes (`tests/QuickDock.Shots`) |
@@ -24,6 +24,7 @@ Todo se probó en un solo equipo: Windows 11 Pro 26200, 4 núcleos, 6 GB de RAM,
 
 ## Sin comprobar
 - **`e2e.sh` con la 1.2.0.** Incluye cuatro casos nuevos (plantilla con disparador, `> calc`, `> remind`, atajo de herramienta) que compilan pero no se han ejecutado: el equipo estaba en uso.
+- **Descartar cambios y la ventana de repetidos al importar.** La lógica tiene pruebas; las ventanas compilan pero no se han abierto en Windows.
 - **El cuentagotas en uso real**: se vio la lupa y se probó la conversión de color, no la captura con el ratón ni con varios monitores.
 - **Leer QR con la cámara**: el equipo no tiene.
 - **Los avisos nativos** de recordatorios y enfoque: se comprobó que saltan a su hora, no cómo los enseña Windows.

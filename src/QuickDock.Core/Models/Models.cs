@@ -63,7 +63,18 @@ public class TriggerOptions
     public List<string> ExceptApps { get; set; } = [];
 }
 
-public sealed class Snippet
+/// <summary>Lo que se exporta e importa: snippets, automatizaciones y plantillas.</summary>
+public interface IShareable
+{
+    long Id { get; set; }
+    string Name { get; set; }
+    string Description { get; set; }
+    string Trigger { get; set; }
+    string Hotkey { get; set; }
+    TriggerOptions Options { get; set; }
+}
+
+public sealed class Snippet : IShareable
 {
     public long Id { get; set; }
     public string Name { get; set; } = "";
@@ -88,7 +99,7 @@ public sealed class AutomationStep
     public string Get(string key) => Params.TryGetValue(key, out var v) ? v : "";
 }
 
-public sealed class Automation
+public sealed class Automation : IShareable
 {
     public long Id { get; set; }
     public string Name { get; set; } = "";

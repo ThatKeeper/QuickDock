@@ -22,8 +22,11 @@ public abstract class EditorPage<T> : Page where T : class
     protected readonly TextBox Search = new() { Tag = "Buscar", Margin = new(0, 0, 0, 8) };
     protected readonly Border Editor = new() { Padding = new(24, 0, 0, 0), BorderThickness = new(1, 0, 0, 0), Margin = new(16, 0, 0, 0) };
     protected T? Current;
-    protected bool Dirty;
-    private bool _switching;
+    private bool _dirty, _switching;
+    private Button? _discard;
+    protected bool Dirty { get => _dirty; set { _dirty = value; if (_discard is not null) _discard.Visibility = value ? Visibility.Visible : Visibility.Collapsed; } }
+    /// <summary>Solo se ve mientras hay cambios. Cada editor crea el suyo.</summary>
+    protected Button DiscardButton() { _discard = Ui.Button("Descartar", Discard, null, "Vuelve a lo último guardado"); _discard.Visibility = Visibility.Collapsed; return _discard; }
     protected abstract IEnumerable<T> Load(string search);
     protected abstract void Edit(T item);
     protected abstract bool Save();
@@ -42,7 +45,7 @@ public abstract class EditorPage<T> : Page where T : class
         {
             if (_switching || List.SelectedItem is not T next || Current is not null && Same(next, Current)) return;
             if (!await LeaveAsync()) { Select(Current!); return; }
-            Open(next);
+            Open(next); Select(next); // guardar o descartar recarga la lista y mueve la selección
             Motion.Cascade(Editor, x: 26, y: 0, spread: 0.3);
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; TrySave(); } };
@@ -62,9 +65,16 @@ public abstract class EditorPage<T> : Page where T : class
     public override async Task<bool> LeaveAsync()
     {
         if (!Dirty || Current is null) return true;
-        var save = await ConfirmWindow.AskAsync("Hay cambios sin guardar", "Guárdalos para seguir. Con Cancelar, vuelves al editor.", "Guardar y seguir");
-        return save && TrySave();
+        return await ConfirmWindow.LeaveAsync(TrySave, Discard);
     }
+    /// <summary>Vuelve a lo último guardado. Si es nuevo, lo quita.</summary>
+    protected void Discard()
+    {
+        if (Current is null) return;
+        Dirty = false;
+        if (IsNew(Current)) { Current = null; Editor.Child = null; Reload(); } else Open(Current);
+    }
+    private static bool IsNew(T item) => item is IShareable { Id: 0 };
     protected static DataTemplate Tpl(string xaml) => (DataTemplate)System.Windows.Markup.XamlReader.Parse($"""<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">{xaml}</DataTemplate>""");
 }
 
@@ -74,7 +84,7 @@ public sealed class SnippetsPage : EditorPage<Snippet>
 
     public SnippetsPage()
     {
-        Build("Snippets", "Snippets", 270, Ui.Button("Importar", () => _ = Transfer.ImportAsync()), Ui.Button("Exportar", () => Transfer.Export()), Ui.Button("Nuevo snippet", () => _ = New(), "Primary"));
+        Build("Snippets", "Snippets", 270, Ui.Button("Importar", () => _ = Import()), Ui.Button("Exportar", () => Transfer.Export()), Ui.Button("Nuevo snippet", () => _ = New(), "Primary"));
         List.ItemTemplate = Tpl("""<StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Trigger}" FontFamily="{DynamicResource Mono}" Style="{DynamicResource MutedText}"/><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Enabled}" Value="False"><Setter Property="Opacity" Value="0.45"/></DataTrigger></Style.Triggers></Style></StackPanel.Style></StackPanel>""");
         List.GroupStyle.Add(new GroupStyle { HeaderTemplate = Tpl("""<TextBlock Text="{Binding Name}" Style="{DynamicResource MutedText}" FontWeight="SemiBold" Margin="10,12,0,4"/>""") });
         VirtualizingPanel.SetIsVirtualizingWhenGrouping(List, true);
@@ -91,6 +101,7 @@ public sealed class SnippetsPage : EditorPage<Snippet>
         Reload();
         await Task.CompletedTask;
     }
+    private async Task Import() { if (await LeaveAsync()) { await Transfer.ImportAsync(); Enter(null); } }
     private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Snippet { Category = "General" }); Motion.Cascade(Editor, y: 26); } }
 
     protected override void Edit(Snippet s)
@@ -165,7 +176,7 @@ public sealed class SnippetsPage : EditorPage<Snippet>
         }, null, "Copia este snippet a la biblioteca de plantillas");
         toTemplate.Visibility = s.Id == 0 || s.Image is not null ? Visibility.Collapsed : Visibility.Visible;
         star.Visibility = del.Visibility = s.Id == 0 ? Visibility.Collapsed : Visibility.Visible;
-        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), toTemplate, del, star); DockPanel.SetDock(actions, Dock.Right);
+        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), DiscardButton(), toTemplate, del, star); DockPanel.SetDock(actions, Dock.Right);
         var foot = new DockPanel { Margin = new(0, 14, 0, 0), LastChildFill = false, Children = { enabled, actions } }; DockPanel.SetDock(foot, Dock.Bottom);
         Editor.Child = new DockPanel { Children = { foot, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new(0, 0, 12, 0), Children = { two, trig, bar, content, img, literal, Ui.Text("Vista previa", "FieldLabel"), preview, Ui.Field("Descripción", desc) } } } } };
         Preview();
@@ -187,12 +198,19 @@ public static class Transfer
     {
         var d = new OpenFileDialog { Filter = "QuickDock|*.json" };
         if (d.ShowDialog() != true) return;
+        // Mientras se decide, un editor abierto podría guardar encima de lo importado
+        var main = Application.Current.Windows.OfType<MainWindow>().Where(w => w.IsEnabled).ToList(); main.ForEach(w => w.IsEnabled = false);
         try
         {
-            var r = ImportExport.Import(File.ReadAllText(d.FileName), Hub.Snippets, Hub.Automations, Hub.Templates);
+            var plan = ImportExport.Plan(File.ReadAllText(d.FileName), Hub.Snippets, Hub.Automations, Hub.Templates);
+            if (plan.Conflicts.Count > 0 && !await ImportWindow.AskAsync(plan)) { Hub.Toast("No se ha importado nada"); return; }
+            var r = ImportExport.Apply(plan, Hub.Snippets, Hub.Automations, Hub.Templates);
             if (r.Settings is not null && await ConfirmWindow.AskAsync("¿Aplicar también la configuración?", "El archivo incluye ajustes, atajos y apariencia. Sustituirán a los actuales.", "Aplicar")) Hub.ReplaceSettings(r.Settings);
-            Hub.Toast($"{r.Snippets} snippets, {r.Templates} plantillas y {r.Automations} automatizaciones importados" + (r.Skipped > 0 ? $"; {r.Skipped} ya existían" : "") + (r.Automations > 0 ? ". Las automatizaciones llegan desactivadas." : ""));
+            Hub.Toast($"{r.Snippets} snippets, {r.Templates} plantillas y {r.Automations} automatizaciones importados" + (r.Replaced > 0 ? $"; {r.Replaced} reemplazados" : "") + (r.Combined > 0 ? $"; {r.Combined} combinados" : "") + (r.Skipped > 0 ? $"; {r.Skipped} omitidos porque ya existían" : "") + "."
+                + (r.WithoutTrigger > 0 ? $" {r.WithoutTrigger} sin disparador porque estaba ocupado." : "") + (r.Automations > 0 || plan.Conflicts.Any(c => c.Kind == FavoriteKinds.Automation && c.Action != ImportAction.Skip) ? " Las automatizaciones importadas o cambiadas quedan desactivadas." : ""));
         }
         catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) { Hub.Toast(e.Message); }
+        catch (Exception e) { Services.Hub.LogError(e); Hub.Toast("No se ha importado nada. El detalle está en errores.log"); }
+        finally { main.ForEach(w => w.IsEnabled = true); }
     }
 }

@@ -37,6 +37,7 @@ public sealed class SettingsStore(Database db)
 public sealed class SnippetRepository(Database db)
 {
     public event Action? Changed;
+    internal Database Db => db;
 
     public List<Snippet> All() => db.Query(
         "SELECT id,name,trigger,content,category,description,hotkey,enabled,literal,options,image,use_count,last_used FROM snippets ORDER BY category COLLATE NOCASE,name COLLATE NOCASE",

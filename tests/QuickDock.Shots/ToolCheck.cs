@@ -17,6 +17,8 @@ static class ToolCheck
     private static T F<T>(object o, string n) { for (var t = o.GetType(); t is not null; t = t.BaseType) if (t.GetField(n, All | BindingFlags.DeclaredOnly) is { } f) return (T)f.GetValue(o)!; throw new MissingFieldException(o.GetType().Name, n); }
     private static object? Do(object o, string n, params object?[] a) => o.GetType().GetMethods(All).First(m => m.Name == n && m.GetParameters().Length == a.Length).Invoke(o, a);
 
+    private static IEnumerable<T> Find<T>(DependencyObject o) where T : DependencyObject { for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) { var c = System.Windows.Media.VisualTreeHelper.GetChild(o, i); if (c is T t) yield return t; foreach (var x in Find<T>(c)) yield return x; } }
+
     public static int Run(Hub hub, Action<int> pump)
     {
         QuickDock.App.Themes.ThemeManager.Apply(hub.Settings);
@@ -71,6 +73,19 @@ static class ToolCheck
         });
         T("QR leído: enseña el enlace y no lo abre", () => { var p = Page("qr"); Do(p, "Read", (Func<byte[]>)(() => Images.DrawQr(QrCode.Matrix("https://example.com/x", QrLevel.M), 300, 4, new(0, 0, 0), new(255, 255, 255)))); return Until(() => F<StackPanel>(p, "_found").Children.Count == 1) ? null : "no leyó"; });
         T("cada herramienta abre deprisa la segunda vez", () => { var slow = new List<string>(); foreach (var t in Toolbox.All) { Page(t.Id); Page("Inicio"); var w = Stopwatch.StartNew(); m.GoTo(t.Id); m.UpdateLayout(); if (w.ElapsedMilliseconds > 250) slow.Add($"{t.Id} {w.ElapsedMilliseconds} ms"); } return slow.Count == 0 ? null : string.Join(", ", slow); });
+        T("descartar vuelve a lo guardado y quita lo nuevo", () =>
+        {
+            var id = hub.Snippets.Save(new() { Name = "Prueba descartar", Content = "original" }); var p = Page("Snippets/" + id); bool Dirty() => (bool)p.GetType().GetProperty("Dirty", All)!.GetValue(p)!;
+            TextBox Box() => Find<TextBox>(F<Border>(p, "Editor")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Contenido");
+            m.UpdateLayout(); Box().Text = "cambiado"; if (!Dirty()) return "no marcó cambios"; Do(p, "Discard"); m.UpdateLayout(); if (Dirty() || Box().Text != "original") return Box().Text;
+            Do(p, "New"); m.UpdateLayout(); Box().Text = "borrador"; var n = hub.Snippets.All().Count; Do(p, "Discard"); return Dirty() ? "sigue con cambios" : Eq(n, hub.Snippets.All().Count);
+        });
+        T("la ventana de importar aplica «para todos»", () =>
+        {
+            var one = hub.Snippets.All().First(s => s.Image is null); one.Content += "\notra línea"; var json = System.Text.Json.JsonSerializer.Serialize(new QuickDock.Core.Storage.ExportPackage { Snippets = [one] }, QuickDock.Core.Storage.Json.Options);
+            var plan = QuickDock.Core.Storage.ImportExport.Plan(json, hub.Snippets, hub.Automations, hub.Templates); var w = new QuickDock.App.Floating.ImportWindow(plan) { ShowActivated = false, Left = -20000, Top = -20000 }; w.Show(); w.UpdateLayout();
+            Find<ComboBox>(w).First().SelectedIndex = 2; w.Close(); return Eq(QuickDock.Core.Storage.ImportAction.Replace, plan.Conflicts.Single().Action);
+        });
         var log = Path.Combine(Environment.GetEnvironmentVariable("QUICKDOCK_DATA_DIR")!, "errores.log"); T("sin errores anotados", () => File.Exists(log) ? File.ReadAllText(log)[..Math.Min(1500, (int)new FileInfo(log).Length)] : null);
         m.Hide(); try { Directory.Delete(tmp, true); } catch (IOException) { }
         Console.WriteLine($"\n{ok} bien, {bad} mal"); return bad;

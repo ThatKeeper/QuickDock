@@ -24,8 +24,9 @@ public sealed class AutomationsPage : EditorPage<Automation>
     public override void Enter(string? sub) { if (Dirty) return; if (Current is not null) Current = Hub.Automations.All().FirstOrDefault(a => a.Id == Current.Id); if (Current is not null) Open(Current); Reload(); }
     private async Task New() { if (await LeaveAsync()) { List.SelectedItem = null; Open(new Automation()); Motion.Cascade(Editor, y: 26); } }
 
-    private void ShowLog()
+    private async void ShowLog()
     {
+        if (!await LeaveAsync()) return;
         var log = Hub.Automations.RecentLog();
         var s = new StackPanel();
         s.Children.Add(Ui.Text("Registro de actividad", "Heading", new(0, 0, 0, 10)));
@@ -36,7 +37,6 @@ public sealed class AutomationsPage : EditorPage<Automation>
             s.Children.Add(new DockPanel { Margin = new(0, 0, 0, 10), Children = { i, Ui.Stack(Ui.Text(l.Name), Ui.Text($"{l.At:d MMM, HH:mm:ss} · {(l.Ok ? "Correcta" : "Falló")} · {l.Message} · {l.DurationMs} ms", "Muted")) } });
         }
         if (log.Count > 0) { var c = Ui.Button("Borrar registro", () => { Hub.Automations.ClearLog(); ShowLog(); }); c.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(c); }
-        if (Dirty) { Hub.Toast("Guarda los cambios antes de ver el registro"); return; }
         Current = null; List.SelectedItem = null;
         Editor.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = s };
     }
@@ -107,7 +107,7 @@ public sealed class AutomationsPage : EditorPage<Automation>
             Hub.CaptureTarget();
             await Hub.RunAutomationAsync(a, Hub.Target);
         });
-        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), test, del); DockPanel.SetDock(actions, Dock.Right);
+        var actions = Ui.Row(Ui.Button("Guardar", () => TrySave(), "Primary"), DiscardButton(), test, del); DockPanel.SetDock(actions, Dock.Right);
         var foot = new DockPanel { Margin = new(0, 14, 0, 0), LastChildFill = false, Children = { enabled, actions } }; DockPanel.SetDock(foot, Dock.Bottom);
         Editor.Child = new DockPanel { Children = { foot, new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = new StackPanel { Margin = new(0, 0, 12, 0), Children = { Ui.Field("Nombre", name), Ui.Field("Descripción", desc), trig, Ui.Text("Acciones", "FieldLabel"), panel } } } } };
     }
